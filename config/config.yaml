@@ -64,4 +64,26 @@ split:
   test: 0.15
 
 training:
+  # Normal:fraud ratio after downsampling the TRAIN split only (validation/test untouched).
   negative_to_positive_ratio: 20
+  # D5.1: built in features_A/B but never a model input (cannot generalise to unseen days).
+  excluded_features: [day]
+  # Small grids, each candidate scored by VALIDATION PR-AUC (D5.3). Fixed settings
+  # (class weights, scaling, seed) live in train.py. Keys are step-less estimator params.
+  grids:
+    dummy: {}
+    logistic_regression:
+      C: [0.01, 0.1, 1.0]
+    random_forest:
+      n_estimators: [200]
+      max_depth: [10, 20]
+      min_samples_leaf: [1, 5]
+    hist_gradient_boosting:
+      learning_rate: [0.05, 0.1]
+      max_leaf_nodes: [15, 31]
+      max_iter: [300]
+    # Unsupervised: one fixed setting, not tuned on labels.
+    isolation_forest:
+      n_estimators: [200]
+  # Models must stay below this size to be safe to keep next to the repo.
+  max_model_mb: 50

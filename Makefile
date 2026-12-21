@@ -26,7 +26,7 @@ features:
 	$(PYTHON) -m fraud_detection.features.build_features
 
 train:
-	@echo "Not implemented yet (Phase 5)." && exit 1
+	$(PYTHON) -m fraud_detection.models.train
 
 evaluate:
 	@echo "Not implemented yet (Phase 6)." && exit 1

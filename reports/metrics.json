@@ -1,0 +1,323 @@
+{
+  "phase": 5,
+  "random_seed": 42,
+  "selection_metric": "validation PR-AUC (average precision)",
+  "test_split_used": false,
+  "feature_sets": {
+    "A": [
+      "log_amount",
+      "hour_of_day",
+      "type_TRANSFER",
+      "type_CASH_OUT",
+      "is_round_amount",
+      "dest_txn_count_before",
+      "dest_amount_mean_before",
+      "amount_vs_dest_mean",
+      "dest_unique_senders_before",
+      "orig_txn_count_before",
+      "orig_amount_mean_before",
+      "amount_vs_orig_mean",
+      "orig_unique_dests_before"
+    ],
+    "B": [
+      "log_amount",
+      "hour_of_day",
+      "type_TRANSFER",
+      "type_CASH_OUT",
+      "is_round_amount",
+      "dest_txn_count_before",
+      "dest_amount_mean_before",
+      "amount_vs_dest_mean",
+      "dest_unique_senders_before",
+      "orig_txn_count_before",
+      "orig_amount_mean_before",
+      "amount_vs_orig_mean",
+      "orig_unique_dests_before",
+      "error_balance_orig",
+      "error_balance_dest",
+      "old_balance_orig",
+      "new_balance_orig",
+      "old_balance_dest",
+      "new_balance_dest"
+    ]
+  },
+  "excluded_features": [
+    "day"
+  ],
+  "downsampling": {
+    "applies_to": "train",
+    "negative_to_positive_ratio": 20,
+    "rows": 76503,
+    "fraud_rows": 3643,
+    "normal_rows": 72860
+  },
+  "splits": {
+    "train": {
+      "rows": 1951895,
+      "fraud_rows": 3643,
+      "fraud_rate": 0.00186639
+    },
+    "validation": {
+      "rows": 410437,
+      "fraud_rows": 560,
+      "fraud_rate": 0.0013644
+    },
+    "test": {
+      "rows": 408077,
+      "fraud_rows": 4010,
+      "fraud_rate": 0.00982658,
+      "source": "split_summary.json (counts only; test rows not loaded)"
+    },
+    "test_to_train_rate_ratio": 5.265
+  },
+  "models": {
+    "A": {
+      "dummy": {
+        "validation": {
+          "pr_auc": 0.001364,
+          "roc_auc": 0.5
+        },
+        "params": {},
+        "grid": [
+          {
+            "params": {},
+            "validation": {
+              "pr_auc": 0.001364,
+              "roc_auc": 0.5
+            }
+          }
+        ],
+        "training_rows": 76503,
+        "training_fraud_rows": 3643,
+        "uses_labels": true,
+        "model_file": "A_dummy.joblib",
+        "model_mb": 0.0
+      },
+      "logistic_regression": {
+        "validation": {
+          "pr_auc": 0.021707,
+          "roc_auc": 0.829829
+        },
+        "params": {
+          "C": 1.0
+        },
+        "grid": [
+          {
+            "params": {
+              "C": 0.01
+            },
+            "validation": {
+              "pr_auc": 0.021605,
+              "roc_auc": 0.829544
+            }
+          },
+          {
+            "params": {
+              "C": 0.1
+            },
+            "validation": {
+              "pr_auc": 0.021682,
+              "roc_auc": 0.829804
+            }
+          },
+          {
+            "params": {
+              "C": 1.0
+            },
+            "validation": {
+              "pr_auc": 0.021707,
+              "roc_auc": 0.829829
+            }
+          }
+        ],
+        "training_rows": 76503,
+        "training_fraud_rows": 3643,
+        "uses_labels": true,
+        "model_file": "A_logistic_regression.joblib",
+        "model_mb": 0.0
+      },
+      "random_forest": {
+        "validation": {
+          "pr_auc": 0.262711,
+          "roc_auc": 0.925812
+        },
+        "params": {
+          "max_depth": 20,
+          "min_samples_leaf": 5,
+          "n_estimators": 200
+        },
+        "grid": [
+          {
+            "params": {
+              "max_depth": 10,
+              "min_samples_leaf": 1,
+              "n_estimators": 200
+            },
+            "validation": {
+              "pr_auc": 0.218151,
+              "roc_auc": 0.928795
+            }
+          },
+          {
+            "params": {
+              "max_depth": 10,
+              "min_samples_leaf": 5,
+              "n_estimators": 200
+            },
+            "validation": {
+              "pr_auc": 0.259352,
+              "roc_auc": 0.928287
+            }
+          },
+          {
+            "params": {
+              "max_depth": 20,
+              "min_samples_leaf": 1,
+              "n_estimators": 200
+            },
+            "validation": {
+              "pr_auc": 0.134814,
+              "roc_auc": 0.90505
+            }
+          },
+          {
+            "params": {
+              "max_depth": 20,
+              "min_samples_leaf": 5,
+              "n_estimators": 200
+            },
+            "validation": {
+              "pr_auc": 0.262711,
+              "roc_auc": 0.925812
+            }
+          }
+        ],
+        "training_rows": 76503,
+        "training_fraud_rows": 3643,
+        "uses_labels": true,
+        "model_file": "A_random_forest.joblib",
+        "model_mb": 8.0
+      },
+      "hist_gradient_boosting": {
+        "validation": {
+          "pr_auc": 0.395798,
+          "roc_auc": 0.933185
+        },
+        "params": {
+          "learning_rate": 0.05,
+          "max_iter": 300,
+          "max_leaf_nodes": 15
+        },
+        "grid": [
+          {
+            "params": {
+              "learning_rate": 0.05,
+              "max_iter": 300,
+              "max_leaf_nodes": 15
+            },
+            "validation": {
+              "pr_auc": 0.395798,
+              "roc_auc": 0.933185
+            }
+          },
+          {
+            "params": {
+              "learning_rate": 0.05,
+              "max_iter": 300,
+              "max_leaf_nodes": 31
+            },
+            "validation": {
+              "pr_auc": 0.391499,
+              "roc_auc": 0.929868
+            }
+          },
+          {
+            "params": {
+              "learning_rate": 0.1,
+              "max_iter": 300,
+              "max_leaf_nodes": 15
+            },
+            "validation": {
+              "pr_auc": 0.383633,
+              "roc_auc": 0.929662
+            }
+          },
+          {
+            "params": {
+              "learning_rate": 0.1,
+              "max_iter": 300,
+              "max_leaf_nodes": 31
+            },
+            "validation": {
+              "pr_auc": 0.383791,
+              "roc_auc": 0.925386
+            }
+          }
+        ],
+        "training_rows": 76503,
+        "training_fraud_rows": 3643,
+        "uses_labels": true,
+        "model_file": "A_hist_gradient_boosting.joblib",
+        "model_mb": 0.2
+      },
+      "isolation_forest": {
+        "validation": {
+          "pr_auc": 0.003509,
+          "roc_auc": 0.771959
+        },
+        "params": {
+          "n_estimators": 200
+        },
+        "grid": [
+          {
+            "params": {
+              "n_estimators": 200
+            },
+            "validation": {
+              "pr_auc": 0.003509,
+              "roc_auc": 0.771959
+            }
+          }
+        ],
+        "training_rows": 1951895,
+        "training_fraud_rows": 3643,
+        "uses_labels": false,
+        "model_file": "A_isolation_forest.joblib",
+        "model_mb": 0.6
+      }
+    },
+    "B": {
+      "hist_gradient_boosting": {
+        "validation": {
+          "pr_auc": 1.0,
+          "roc_auc": 1.0
+        },
+        "params": {
+          "learning_rate": 0.05,
+          "max_iter": 300,
+          "max_leaf_nodes": 15
+        },
+        "training_rows": 76503,
+        "training_fraud_rows": 3643,
+        "uses_labels": true,
+        "model_file": "B_hist_gradient_boosting.joblib",
+        "model_mb": 0.2
+      }
+    }
+  },
+  "best_model": {
+    "feature_set": "A",
+    "name": "hist_gradient_boosting",
+    "params": {
+      "learning_rate": 0.05,
+      "max_iter": 300,
+      "max_leaf_nodes": 15
+    }
+  },
+  "leakage": {
+    "model": "hist_gradient_boosting",
+    "validation_pr_auc_A": 0.395798,
+    "validation_pr_auc_B": 1.0,
+    "pr_auc_gain_B_minus_A": 0.604202
+  }
+}
