@@ -17,7 +17,7 @@ data:
 	$(PYTHON) -m fraud_detection.data.download
 
 etl:
-	@echo "Not implemented yet (Phase 2)." && exit 1
+	$(PYTHON) -m fraud_detection.etl.etl_pipeline
 
 eda:
 	@echo "Not implemented yet (Phase 3)." && exit 1
