@@ -51,6 +51,12 @@ spark:
   driver_memory: 4g
   shuffle_partitions: 8
 
+features:
+  # Phase 3 (F3.2): fraud occurs only in these types.
+  scope_types: [TRANSFER, CASH_OUT]
+  # Amounts that are a multiple of this are "round" (F3.3; includes the 10M cap).
+  round_amount_unit: 1000
+
 split:
   train: 0.70
   validation: 0.15

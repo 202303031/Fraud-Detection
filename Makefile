@@ -23,7 +23,7 @@ eda:
 	$(PYTHON) -m jupyter nbconvert --to notebook --execute --inplace notebooks/01_eda.ipynb
 
 features:
-	@echo "Not implemented yet (Phase 4)." && exit 1
+	$(PYTHON) -m fraud_detection.features.build_features
 
 train:
 	@echo "Not implemented yet (Phase 5)." && exit 1
