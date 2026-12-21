@@ -10,7 +10,7 @@ See [PROJECT_SPEC.md](PROJECT_SPEC.md) for the full specification.
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Setup and context system | ⬜ |
+| 0 | Setup and context system | ✅ |
 | 1 | Data acquisition | ⬜ |
 | 2 | PySpark ETL and validation | ⬜ |
 | 3 | EDA | ⬜ |

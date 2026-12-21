@@ -27,3 +27,8 @@ Each entry: what was decided, and why. Newest at the bottom of each phase.
   can later add semantic (doc) extraction.
 - Committed: `graphify-out/GRAPH_REPORT.md` and `graph.json` (spec section 6).
   Ignored: `graph.html`, `cache/`, `manifest.json` (regenerated locally).
+
+### D0.5 Machine-specific Claude Code hooks stay out of git
+- `graphify claude install` writes hooks with an absolute path to `.venv/bin/graphify`.
+  They go in the gitignored `.claude/settings.local.json`; the committed
+  `.claude/settings.json` holds only the attribution settings, so it works on any clone.
