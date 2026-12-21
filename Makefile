@@ -35,7 +35,7 @@ app:
 	$(PYTHON) -m streamlit run app/streamlit_app.py
 
 test:
-	$(PYTHON) -m pytest -q
+	$(PYTHON) -m pytest -q --cov=fraud_detection --cov-report=term-missing:skip-covered
 
 lint:
 	$(PYTHON) -m ruff check src tests app

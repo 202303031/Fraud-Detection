@@ -21,3 +21,6 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.coverage.run]
+source = ["fraud_detection"]
