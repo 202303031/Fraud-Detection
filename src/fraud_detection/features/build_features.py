@@ -9,7 +9,9 @@ Run with ``make features`` or ``python -m fraud_detection.features.build_feature
 
 from __future__ import annotations
 
+import json
 import logging
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -157,6 +159,25 @@ def split_summary(df: DataFrame) -> pd.DataFrame:
     return out
 
 
+def write_split_summary(
+    summary: pd.DataFrame, train_end: int, val_end: int, path: Path
+) -> dict[str, Any]:
+    """Save per-split counts and fraud rates as JSON (lets later phases report base rates
+    without reading any test rows)."""
+    out: dict[str, Any] = {"train_end_step": train_end, "val_end_step": val_end, "splits": {}}
+    for split, row in summary.iterrows():
+        out["splits"][split] = {
+            "rows": int(row["rows"]),
+            "fraud_rows": int(row["fraud_rows"]),
+            "fraud_rate": float(row["fraud_rows"]) / float(row["rows"]),
+            "first_step": int(row["first_step"]),
+            "last_step": int(row["last_step"]),
+        }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    return out
+
+
 def check_feature_sets() -> None:
     """Raise if feature set A contains a leaky column."""
     leaked = sorted(set(FEATURES_A) & set(FORBIDDEN_IN_A))
@@ -210,7 +231,10 @@ def run(config: dict[str, Any] | None = None, spark=None) -> dict[str, Any]:
     features.select(*cols_a).write.mode("overwrite").parquet(str(paths["features_a"]))
     features.select(*cols_b).write.mode("overwrite").parquet(str(paths["features_b"]))
     features.unpersist()
-    logger.info("Wrote %s and %s", paths["features_a"], paths["features_b"])
+    write_split_summary(summary, train_end, val_end, paths["split_summary"])
+    logger.info(
+        "Wrote %s, %s and %s", paths["features_a"], paths["features_b"], paths["split_summary"]
+    )
     return {
         "train_end_step": train_end,
         "val_end_step": val_end,

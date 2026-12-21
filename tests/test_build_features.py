@@ -1,5 +1,6 @@
 """Feature engineering: no future information, no leaky columns in set A, chronological split."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -104,6 +105,7 @@ def built(
     config["paths"]["data_quality_report"] = out / "dq.md"
     config["paths"]["features_a"] = out / "features_A.parquet"
     config["paths"]["features_b"] = out / "features_B.parquet"
+    config["paths"]["split_summary"] = out / "split_summary.json"
     run_etl(config, spark)
     return config, bf.run(config, spark)
 
@@ -133,3 +135,14 @@ def test_written_splits_are_chronological_with_fraud(spark: SparkSession, built:
     assert {r["type"] for r in df.select("type").distinct().collect()} == {"TRANSFER", "CASH_OUT"}
     shares = result["split_summary"]["share_of_rows_pct"]
     assert shares["train"] == pytest.approx(70, abs=3)
+
+
+def test_split_summary_json_matches_written_splits(built: tuple) -> None:
+    config, result = built
+    saved = json.loads(config["paths"]["split_summary"].read_text())
+    summary = result["split_summary"]
+    assert set(saved["splits"]) == {"train", "validation", "test"}
+    for split, entry in saved["splits"].items():
+        assert entry["rows"] == summary.loc[split, "rows"]
+        assert entry["fraud_rows"] == summary.loc[split, "fraud_rows"]
+        assert entry["fraud_rate"] == pytest.approx(entry["fraud_rows"] / entry["rows"])

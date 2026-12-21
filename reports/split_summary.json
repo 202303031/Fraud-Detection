@@ -1,0 +1,27 @@
+{
+  "train_end_step": 323,
+  "val_end_step": 377,
+  "splits": {
+    "train": {
+      "rows": 1951895,
+      "fraud_rows": 3643,
+      "fraud_rate": 0.001866391378634609,
+      "first_step": 1,
+      "last_step": 323
+    },
+    "validation": {
+      "rows": 410437,
+      "fraud_rows": 560,
+      "fraud_rate": 0.0013643994084353993,
+      "first_step": 324,
+      "last_step": 377
+    },
+    "test": {
+      "rows": 408077,
+      "fraud_rows": 4010,
+      "fraud_rate": 0.009826576847016617,
+      "first_step": 378,
+      "last_step": 743
+    }
+  }
+}
