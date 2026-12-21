@@ -41,6 +41,20 @@ def test_missing_columns_raise_friendly_error() -> None:
         pf.build_features_a(df, load_config())
 
 
+def test_non_numeric_amount_raises_friendly_error() -> None:
+    df = pd.DataFrame(
+        {
+            "step": [1],
+            "type": ["TRANSFER"],
+            "amount": ["12,50"],
+            "nameOrig": ["C1"],
+            "nameDest": ["C9"],
+        }
+    )
+    with pytest.raises(pf.InvalidInputError, match="'amount' must be numeric"):
+        pf.build_features_a(df, load_config())
+
+
 def test_bad_rows_are_dropped_and_counted() -> None:
     df = pd.DataFrame(
         {

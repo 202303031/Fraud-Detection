@@ -42,6 +42,12 @@ def test_check_columns_rejects_missing_column(config: dict[str, Any]) -> None:
         qc.check_columns([c for c in expected if c != "amount"], expected)
 
 
+def test_check_columns_rejects_reordered_columns(config: dict[str, Any]) -> None:
+    expected = config["dataset"]["expected_columns"]
+    with pytest.raises(ValueError, match="Column order differs"):
+        qc.check_columns([expected[1], expected[0], *expected[2:]], expected)
+
+
 def test_types_match_explicit_schema(raw: DataFrame) -> None:
     qc.check_types(raw)
 
