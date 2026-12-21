@@ -1,0 +1,24 @@
+# Only config/, src/, app/, .streamlit/, reports/, models/ and the fixture CSV are copied.
+.git
+.github
+.venv
+venv
+data
+notebooks
+docs
+graphify-out
+.claude
+.env
+.env.*
+kaggle.json
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+.ipynb_checkpoints
+.DS_Store
+spark-warehouse
+metastore_db
+derby.log

@@ -1,0 +1,13 @@
+# Runtime dependencies of the Streamlit app (Docker image). Same pins as requirements.txt;
+# tests/test_packaging.py fails if they drift. pyspark is imported for shared constants only:
+# the app never starts Spark, so no Java is needed.
+pyspark==3.5.10
+pandas==3.1.2
+numpy==2.4.6
+pyarrow==26.0.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+shap==0.51.0
+streamlit==1.68.0
+pyyaml==6.0.5
+python-dotenv==1.2.4
