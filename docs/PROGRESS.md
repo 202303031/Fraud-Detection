@@ -1,10 +1,10 @@
 # Progress
 
 ## Current state
-- Current phase: 2
+- Current phase: 3
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: owner approval to push and start Phase 3 (EDA)
+- Next action: owner approval to push and start Phase 4 (feature engineering)
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
@@ -12,7 +12,7 @@
 | 0 | Setup and context system | ✅ | 2026-12-21 | 73992ed |
 | 1 | Data acquisition | ✅ | 2026-12-21 | ed3deda |
 | 2 | PySpark ETL and validation | ✅ | 2026-12-21 | af8592c |
-| 3 | EDA | ⬜ | | |
+| 3 | EDA | ✅ | 2026-12-21 | 29c791f |
 | 4 | Feature engineering | ⬜ | | |
 | 5 | Modelling | ⬜ | | |
 | 6 | Evaluation and explainability | ⬜ | | |
@@ -39,10 +39,13 @@
 - All 2,151,495 PAYMENT rows go to merchants, and every merchant destination has both
   balances 0 (Phase 2).
 - Full ETL runs in about 11 s locally (local[*], 4g driver); clean.parquet is 244 MB (Phase 2).
+- Fraud is confined to TRANSFER and CASH_OUT, 2,770,409 rows in scope (Phase 3, F3.2).
+- In 97.82% of fraud rows amount == full origin balance: balance features leak (Phase 3, F3.6).
+- Fraud rate by hour peaks at 22.30% (hour 5); fraud volume is flat over time (Phase 3, F3.4).
+- Benford: fraud amounts conform better (MAD 0.00414) than normal (0.01425) (Phase 3, F3.5).
 
 ## Known issues / open questions
-- The balance-mismatch check uses the spec's formula for every type, so CASH_IN rows (which
-  add to the balance) count as mismatches by definition. Break it down by type in EDA.
+- (Resolved in Phase 3, F3.7) CASH_IN balance mismatches are 100% by definition.
 - The Kaggle auth-failure message can't be triggered for real against this public dataset; it
   is covered by `tests/test_download.py::test_run_auth_failure_prints_help_and_exits_nonzero`.
 - graphify hooks use an absolute path to `.venv/bin/graphify`, so they live in the
@@ -50,6 +53,15 @@
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 3 (completed)
+- Done: `src/fraud_detection/eda.py` (summaries, Benford test with Nigrini MAD, 7 figure
+  functions, `summarize`), `notebooks/01_eda.ipynb` (calls eda.py only), `make eda` executes
+  the notebook (10/10 cells, no errors, ~6 s); 7 figures; `reports/eda_summary.json`;
+  8 findings F3.1-F3.8 in DECISIONS.md; 47 tests pass.
+- Files changed: src/fraud_detection/eda.py, tests/test_eda.py, notebooks/01_eda.ipynb,
+  reports/figures/0*.png, reports/eda_summary.json, config/config.yaml, Makefile, docs.
+- Next: Phase 4 after owner approval.
+
 ### 2026-12-21 – Phase 2 (completed)
 - Done: `spark_session.py`, `quality_checks.py` (9 row checks in one pass + duplicates +
   fraud by type + schema checks), `etl_pipeline.py` (explicit schema, drop hard failures,

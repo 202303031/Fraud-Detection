@@ -81,3 +81,52 @@ Each entry: what was decided, and why. Newest at the bottom of each phase.
   "report only" anomaly so the checks are tested on non-zero counts, and no hard failures;
   tests inject bad rows on top of it. Each check is compared with an independent pandas count.
 
+## Phase 3 – EDA findings
+
+Source: `notebooks/01_eda.ipynb`, numbers from `reports/eda_summary.json`, figures in
+`reports/figures/01_*.png` to `07_*.png`.
+
+### F3.1 Extreme class imbalance: 8,213 fraud rows out of 6,362,620 (0.1291%)
+- Accuracy is meaningless (predicting "normal" always scores 99.87%). **Decision:** PR-AUC is
+  the main metric, plus precision@K; the DummyClassifier baseline in Phase 5 shows this.
+
+### F3.2 Fraud occurs only in TRANSFER and CASH_OUT
+- CASH_OUT 4,116 fraud rows (50.12% of fraud, rate 0.1840%); TRANSFER 4,097 (49.88%,
+  rate 0.7688%); CASH_IN, PAYMENT and DEBIT have none. **Decision:** Phase 4 models only
+  TRANSFER and CASH_OUT (2,770,409 rows), which loses no fraud and removes 56% of the rows.
+
+### F3.3 Fraud amounts are larger and capped at 10,000,000
+- In TRANSFER + CASH_OUT, the median amount is 441,423.44 for fraud vs 171,034.46 for normal;
+  the fraud 99th percentile and maximum are both exactly 10,000,000, while normal amounts reach
+  92,445,516.64. 8,197 of the 8,213 fraud rows have amount > 0. **Decision:** `log_amount` is a
+  core feature; a flag for amounts at the 10M cap / round amounts (`is_round_amount`) is worth
+  testing in Phase 4.
+
+### F3.4 Fraud is spread evenly over time; normal volume follows a daily cycle
+- Fraud appears in 741 of 743 steps (mean 11.08, std 4.97 fraud rows per step), while total
+  volume drops from 647,814 rows at hour 19 to 1,241 at hour 4. So the fraud *rate* peaks at
+  22.30% at hour 5 and is lowest (0.0528%) at hour 19. **Decision:** `hour_of_day` is a strong
+  deployable feature. Data covers steps 1-743 (the spec's 744 is an upper bound).
+
+### F3.5 Benford's Law does not separate fraud from normal here
+- Nigrini MAD: normal amounts 0.01425 ("marginally acceptable conformity"), fraud amounts
+  0.00414 ("close conformity"). Fraud conforms *better* than normal, the opposite of what a
+  forensic Benford test looks for. Likely cause: PaySim's amounts are simulated, and fraud
+  amounts are driven by victims' balances. **Decision:** Benford is shown on the dashboard as an
+  audit view, not used as a model feature. Worth stating as a limitation of synthetic data.
+
+### F3.6 Balance columns behave completely differently for fraud (leakage confirmed)
+- In 97.82% of fraud rows the amount equals the full origin balance (account emptied), vs
+  0.0000362% of normal TRANSFER/CASH_OUT rows. Origin balance mismatch is 0.51% (TRANSFER) and
+  0.58% (CASH_OUT) for fraud, vs 96.21% and 89.16% for normal. **Decision:** confirms the
+  spec's leakage warning; balance features would let a model trivially separate the classes.
+  Feature set A excludes them; set B uses them only to measure the inflation.
+
+### F3.7 The mismatch rate in the Phase 2 report is mostly by definition
+- CASH_IN mismatches 100% because money is added, not subtracted; the spec's formula only fits
+  outgoing types. Answers the Phase 2 open question; no ETL change needed (report only).
+
+### F3.8 The old rule (`isFlaggedFraud`) catches 16 of 8,213 frauds
+- All 16 flagged rows are fraud (precision 100%) but recall is 0.19%. This is the rule-based
+  baseline the ML models should beat on recall (Phase 9 "rule engine vs ML" story).
+
