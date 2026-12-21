@@ -53,3 +53,12 @@ def test_fraud_by_type_on_fixture(fixture_pdf: pd.DataFrame) -> None:
     t = eda.fraud_by_type(df)
     assert t["fraud_rows"].sum() == df["is_fraud"].sum()
     assert t["share_of_fraud_pct"].sum() == pytest.approx(100.0)
+
+
+def test_amount_totals_on_fixture(fixture_pdf: pd.DataFrame) -> None:
+    df = fixture_pdf.rename(columns={"isFraud": "is_fraud"})
+    got = eda.amount_totals(df)
+    assert got["total"] == pytest.approx(df["amount"].sum())
+    assert got["fraud_total"] == pytest.approx(df.loc[df["is_fraud"] == 1, "amount"].sum())
+    assert 0 < got["fraud_share_pct"] < 100
+    assert eda.amount_totals(df.iloc[:0])["fraud_share_pct"] == 0.0

@@ -34,6 +34,11 @@
       "share_of_fraud_pct": 0.0
     }
   },
+  "amount_totals": {
+    "total": 1144392944759.77,
+    "fraud_total": 12056415427.84,
+    "fraud_share_pct": 1.0535206008606486
+  },
   "amount_quantiles_transfer_cashout": {
     "normal": {
       "count": 2762196.0,

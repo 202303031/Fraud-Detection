@@ -122,6 +122,17 @@ def fraud_empties_origin(df: pd.DataFrame, tolerance: float = 0.01) -> pd.DataFr
     return g.rename("amount_equals_old_balance_pct").to_frame().set_axis(["normal", "fraud"])
 
 
+def amount_totals(df: pd.DataFrame) -> dict[str, float]:
+    """Total amount moved, the amount in fraud rows ("amount at risk") and its share."""
+    total = float(df["amount"].sum())
+    fraud = float(df.loc[df["is_fraud"] == 1, "amount"].sum())
+    return {
+        "total": total,
+        "fraud_total": fraud,
+        "fraud_share_pct": 100 * fraud / total if total else 0.0,
+    }
+
+
 def flagged_fraud_summary(df: pd.DataFrame) -> dict[str, int]:
     """How the old rule (isFlaggedFraud) relates to the label."""
     flagged = df["is_flagged_fraud"] == 1
@@ -309,6 +320,7 @@ def summarize(df: pd.DataFrame) -> dict[str, Any]:
         "fraud_by_type": {
             str(t): {k: float(v) for k, v in row.items()} for t, row in by_type.iterrows()
         },
+        "amount_totals": amount_totals(df),
         "amount_quantiles_transfer_cashout": {
             str(i): {k: float(v) for k, v in row.items()} for i, row in amounts.iterrows()
         },
