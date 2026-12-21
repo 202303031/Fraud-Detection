@@ -1,16 +1,16 @@
 # Progress
 
 ## Current state
-- Current phase: 0
+- Current phase: 1
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: Phase 1 (data acquisition), approved by the owner
+- Next action: owner approval to push and start Phase 2 (PySpark ETL)
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
 |---|---|---|---|---|
 | 0 | Setup and context system | ✅ | 2026-12-21 | 73992ed |
-| 1 | Data acquisition | ⬜ | | |
+| 1 | Data acquisition | ✅ | 2026-12-21 | ed3deda |
 | 2 | PySpark ETL and validation | ⬜ | | |
 | 3 | EDA | ⬜ | | |
 | 4 | Feature engineering | ⬜ | | |
@@ -26,13 +26,27 @@
   does not support. Use `make` targets (they export `JAVA_HOME`) or set
   `JAVA_HOME=$(brew --prefix openjdk@17)` (Phase 0). A local Spark smoke test ran on 17.0.21.1.
 - `/usr/libexec/java_home -v 17` returns Java 26 on this machine; don't rely on it (Phase 0).
+- PaySim CSV verified: 6,362,620 rows, 11 columns, 8,213 fraud rows, 493,534,783 bytes
+  (from `data/raw/DATASET_INFO.json`, Phase 1).
+- Kaggle serves this public dataset anonymously: `make data` works with no credentials, and
+  wrong credentials still download instead of failing (Phase 1).
 
 ## Known issues / open questions
+- The Kaggle auth-failure message can't be triggered for real against this public dataset; it
+  is covered by `tests/test_download.py::test_run_auth_failure_prints_help_and_exits_nonzero`.
 - graphify hooks use an absolute path to `.venv/bin/graphify`, so they live in the
   gitignored `.claude/settings.local.json`; on a fresh clone run `graphify claude install`
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 1 (completed)
+- Done: `download.py` (skip if present, kagglehub download, verify columns/rows/fraud, write
+  DATASET_INFO.json with SHA-256, auth-failure help + exit code 2); `make data` wired;
+  8 new tests (11 total pass); real run took about 47 s, second run skipped; `git status` shows
+  no data files.
+- Files changed: src/fraud_detection/data/download.py, tests/test_download.py, Makefile, docs.
+- Next: Phase 2 after owner approval.
+
 ### 2026-12-21 – Phase 0 (completed)
 - Done: all DoD checks verified: fresh-venv install of requirements.txt, core imports,
   Java 17.0.21.1, Spark smoke test (`spark.range(5).count() == 5`), docs and graph present,
