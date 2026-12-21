@@ -241,3 +241,65 @@ Source: `notebooks/01_eda.ipynb`, numbers from `reports/eda_summary.json`, figur
 - `dest_unique_senders_before` equals `dest_txn_count_before` on every row (and the orig pair
   likewise). Not removed without an owner decision; tree models are unaffected, and they could
   be dropped before Phase 6 explanations to avoid split SHAP credit between twins.
+
+## Phase 6 – Evaluation and explainability
+
+### D6.1 The test split is used once, for reporting only
+- Models, hyperparameters and thresholds were all fixed on train/validation before
+  `make evaluate` read the test split. `evaluate.py` sets `test_split_used: true` in
+  metrics.json; `make train` rewrites the file (and resets it), so stale test results never
+  sit next to retrained models.
+- `test_threshold_is_chosen_on_validation_only` flips every test label and checks that no
+  threshold or validation metric changes.
+
+### D6.2 Threshold: maximise F1 on validation, apply unchanged to test
+- Best model (hist_gradient_boosting): threshold 0.846657, validation F1 0.471006. On test:
+  precision 0.799801, recall 0.400499, F1 0.533732, 2,008 alerts over 15.25 days (131.67 per
+  day; validation 126.67 per day). F1 ties keep the higher threshold (fewer alerts).
+- A cost-based rule is not implemented; `evaluation.threshold_rule` accepts only `max_f1`.
+
+### D6.3 Test PR-AUC is higher than validation mostly because of the base rate
+- hist_gradient_boosting PR-AUC: validation 0.395798, test 0.583367, while the fraud rate
+  rises from 0.1364% to 0.9827% (D4.6). ROC-AUC, which does not depend on the base rate, is
+  similar (0.933185 vs 0.94213). The model card states this next to the results.
+  `pr_auc_lift` (PR-AUC / base rate) is reported but is also base-rate dependent.
+
+### D6.4 Scoring new CSVs uses a pandas copy of the features, parity-tested against Spark
+- `features/pandas_features.py` reproduces the ETL transform and set A features, so
+  `predict.py` and the Phase 7 app need no Java or Spark. `test_pandas_features_match_spark`
+  compares both on the fixture CSV. A one-off check on real data (steps 1-30, 251,589
+  in-scope rows) matched Spark on every set A feature; the largest difference was 4.66e-10
+  (`dest_amount_mean_before`, floating-point summation order).
+- History features only see earlier rows of the scored file (cold start), stated in the
+  model card. Rows of types outside TRANSFER/CASH_OUT get `risk_score` 0, `scored` False and
+  a reason saying they are out of scope; rows with a missing key value or negative amount are
+  dropped and counted, as in the ETL.
+
+### D6.5 Explanations: SHAP in log-odds, twins merged into one reason
+- TreeExplainer for tree models; an exact linear explainer (coefficient x standardised
+  value) for the logistic regression pipeline. SHAP values add up to the model's log-odds
+  (tests check this to 1e-6).
+- Reasons are plain-language groups. The twin pairs from D4.4/D5.7 map to one reason
+  ("Recipient's earlier transactions", "Sender's earlier transactions"), with SHAP values
+  summed, so no feature was dropped and the same signal is never listed twice.
+- Permutation importance on test (drop in PR-AUC): log_amount 0.513171, type_TRANSFER
+  0.407539, hour_of_day 0.264, dest_txn_count_before 0.124383, dest_amount_mean_before
+  0.113486, amount_vs_dest_mean 0.056635; origin-history features and the twins are about 0.
+- `hour_of_day` matters because PaySim fraud is spread evenly over the day while normal
+  volume follows a daily cycle (F3.4); this may not hold in real data (model card limitation).
+
+### D6.6 Leakage, measured on both splits
+- Same model and hyperparameters, same training rows. PR-AUC set A vs set B: validation
+  0.395798 vs 1.0, test 0.583367 vs 0.999995. Written up in `reports/leakage_report.md`.
+
+### D6.7 Audit view of the results
+- Precision@K on test: 1.0 at K=100, 0.998 at K=500, 0.973 at K=1000. Recall at precision
+  >= 0.90 on the test curve: 0.36384. All 20 highest-scored test transactions are fraud
+  (`reports/top_flagged_explanations.csv`).
+
+### D6.8 Reproducibility of evaluation outputs
+- Forest models predicted with `n_jobs=-1` add per-tree outputs in varying thread order,
+  which changed the last digit of one threshold between runs. `load_for_scoring` sets
+  `n_jobs=1` for prediction. The SHAP beeswarm jitter gets a seeded `rng`. Two runs of `make
+  evaluate` now give byte-identical metrics.json, figures, reports and model card.
+- `make evaluate` takes about 40 s (permutation importance is most of it).

@@ -1,10 +1,10 @@
 # Progress
 
 ## Current state
-- Current phase: 5
+- Current phase: 6
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: owner approval to push and start Phase 6 (evaluation and explainability)
+- Next action: owner approval to push and start Phase 7 (Streamlit dashboard)
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
@@ -15,7 +15,7 @@
 | 3 | EDA | ✅ | 2026-12-21 | 29c791f |
 | 4 | Feature engineering | ✅ | 2026-12-21 | f5aecd1 |
 | 5 | Modelling | ✅ | 2026-12-21 | 46e0ea4 |
-| 6 | Evaluation and explainability | ⬜ | | |
+| 6 | Evaluation and explainability | ✅ | 2026-12-21 | 1df320d |
 | 7 | Streamlit dashboard | ⬜ | | |
 | 8 | Quality, packaging, README | ⬜ | | |
 
@@ -60,12 +60,18 @@
   0.001364 (= validation base rate). Same HGB config on set B: 1.0 (leakage, D5.5) (Phase 5).
 - Test base rate is 5.265x train (from `reports/split_summary.json`; test rows not loaded).
 - `make train` takes about 19 s and is byte-for-byte reproducible; largest model 8.0 MB (Phase 5).
+- Test (from `reports/metrics.json`, hist_gradient_boosting): PR-AUC 0.583367, ROC-AUC 0.94213,
+  base rate 0.9827%; at the validation threshold precision 0.799801, recall 0.400499, 131.67
+  alerts/day; precision@100/500/1000 = 1.0/0.998/0.973; set B test PR-AUC 0.999995 (Phase 6).
+- Validation-to-test PR-AUC rise is mostly the base rate; ROC-AUC 0.933185 vs 0.94213 (D6.3).
+- `make evaluate` takes about 40 s, reproducible byte for byte; scoring the 2,004-row fixture
+  CSV with `predict.py` takes about 1.3 s, no Spark needed (Phase 6).
 
 ## Known issues / open questions
 - Test fraud rate (0.98%) is about 5x train (0.19%): report base rates next to test metrics (D4.6).
 - (Resolved in Phase 5, D5.1) `day` dropped from model inputs.
 - Redundant twins (`dest_unique_senders_before` == `dest_txn_count_before`, D4.4/D5.7) are still
-  model inputs; owner to decide whether to drop them before Phase 6 SHAP explanations.
+  model inputs; explanations merge them into one reason (D6.5). Dropping them stays an owner call.
 - (Resolved in Phase 3, F3.7) CASH_IN balance mismatches are 100% by definition.
 - The Kaggle auth-failure message can't be triggered for real against this public dataset; it
   is covered by `tests/test_download.py::test_run_auth_failure_prints_help_and_exits_nonzero`.
@@ -74,6 +80,20 @@
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 6 (completed)
+- Done: pushed Phase 5; `pandas_features.py` (Spark-parity-tested scoring features),
+  `explain.py` (tree + exact linear SHAP, plain-language reasons, twins merged), `evaluate.py`
+  (validation-chosen max-F1 thresholds, test metrics incl. precision@K and recall at
+  precision >= 0.90, figures 10-14, leakage report, top-20 explanations CSV, generated
+  `models/model_card.md`), `predict.py` (CLI + `score_transactions`); `make evaluate` wired;
+  forest prediction single-threaded for reproducibility; 17 new tests (88 total pass).
+- Files changed: src/fraud_detection/features/pandas_features.py,
+  src/fraud_detection/models/{evaluate,explain,predict,train}.py, tests/synthetic.py,
+  tests/test_{pandas_features,explain,evaluate,predict,train}.py, config/config.yaml, Makefile,
+  reports/metrics.json, reports/figures/1*.png, reports/leakage_report.md,
+  reports/top_flagged_explanations.csv, models/model_card.md, docs.
+- Next: Phase 7 after owner approval.
+
 ### 2026-12-21 – Phase 5 (completed)
 - Done: pushed Phase 4; `build_features` now writes `reports/split_summary.json` (counts per
   split); `models/train.py` (pyarrow loader that refuses the test split, train-only seeded
