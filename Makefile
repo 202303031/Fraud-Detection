@@ -29,7 +29,7 @@ train:
 	$(PYTHON) -m fraud_detection.models.train
 
 evaluate:
-	@echo "Not implemented yet (Phase 6)." && exit 1
+	$(PYTHON) -m fraud_detection.models.evaluate
 
 app:
 	@echo "Not implemented yet (Phase 7)." && exit 1

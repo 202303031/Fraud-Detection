@@ -17,6 +17,9 @@ paths:
   figures_dir: reports/figures
   metrics: reports/metrics.json
   split_summary: reports/split_summary.json
+  leakage_report: reports/leakage_report.md
+  top_flagged: reports/top_flagged_explanations.csv
+  model_card: models/model_card.md
   data_quality_report: reports/data_quality_report.md
   eda_summary: reports/eda_summary.json
   eda_notebook: notebooks/01_eda.ipynb
@@ -87,3 +90,16 @@ training:
       n_estimators: [200]
   # Models must stay below this size to be safe to keep next to the repo.
   max_model_mb: 50
+
+evaluation:
+  # Threshold chosen on VALIDATION, then applied unchanged to TEST (D6.2).
+  threshold_rule: max_f1
+  precision_at_k: [100, 500, 1000]
+  min_precision: 0.90
+  # SHAP global summary on a seeded sample of test rows.
+  shap_sample_size: 2000
+  # Highest-scored test rows explained individually (CSV), and how many get a waterfall plot.
+  top_flagged: 20
+  waterfall_plots: 3
+  reasons_per_row: 3
+  permutation_repeats: 5

@@ -70,17 +70,16 @@ def model_features(feature_set: str, config: dict[str, Any]) -> list[str]:
     return cols
 
 
-def load_splits(path: Path, columns: list[str], splits: Iterable[str]) -> pd.DataFrame:
-    """Read ``columns`` plus label, sort keys and ``split`` for the given splits only.
+def read_splits(
+    path: Path, columns: list[str], splits: Iterable[str], extra: Iterable[str] = ()
+) -> pd.DataFrame:
+    """Read ``columns`` plus label, sort keys, ``split`` and ``extra`` columns for ``splits``.
 
-    Only ``train`` and ``validation`` may be requested. The split filter is pushed into the
-    Parquet scan, so test rows are never read into memory, and the result is checked again.
+    No split restriction: Phase 5 code must use :func:`load_splits` instead. The split filter
+    is pushed into the Parquet scan and the result re-checked; model inputs must have no nulls.
     """
     splits = list(splits)
-    forbidden = sorted(set(splits) - set(MODELLING_SPLITS))
-    if forbidden:
-        raise ForbiddenSplitError(f"Modelling may only read {MODELLING_SPLITS}, got {forbidden}")
-    wanted = list(dict.fromkeys([*SORT_KEYS, LABEL, "split", *columns]))
+    wanted = list(dict.fromkeys([*SORT_KEYS, LABEL, "split", *extra, *columns]))
     table = ds.dataset(str(path), format="parquet").to_table(
         columns=wanted, filter=ds.field("split").isin(splits)
     )
@@ -91,6 +90,16 @@ def load_splits(path: Path, columns: list[str], splits: Iterable[str]) -> pd.Dat
     if nulls.any():
         raise ValueError(f"Null values in model inputs: {nulls[nulls > 0].to_dict()}")
     return df
+
+
+def load_splits(path: Path, columns: list[str], splits: Iterable[str]) -> pd.DataFrame:
+    """Modelling loader: like :func:`read_splits`, but only ``train`` and ``validation`` may be
+    requested, so test rows are never read into memory during training and tuning."""
+    splits = list(splits)
+    forbidden = sorted(set(splits) - set(MODELLING_SPLITS))
+    if forbidden:
+        raise ForbiddenSplitError(f"Modelling may only read {MODELLING_SPLITS}, got {forbidden}")
+    return read_splits(path, columns, splits)
 
 
 def downsample_negatives(df: pd.DataFrame, ratio: int, seed: int) -> pd.DataFrame:
@@ -135,6 +144,18 @@ def param_grid(grid: dict[str, list[Any]]) -> list[dict[str, Any]]:
     keys = sorted(grid)
     combos = itertools.product(*(grid[k] for k in keys))
     return [dict(zip(keys, values, strict=True)) for values in combos]
+
+
+def load_for_scoring(path: Path) -> Pipeline:
+    """Load a saved Pipeline and make its predictions bit-for-bit reproducible.
+
+    Forests add per-tree outputs across threads in a varying order (last-digit float noise),
+    so prediction runs on one thread.
+    """
+    pipe = joblib.load(path)
+    if "n_jobs" in pipe[-1].get_params():
+        pipe[-1].set_params(n_jobs=1)
+    return pipe
 
 
 def anomaly_score(pipe: Pipeline, X: pd.DataFrame) -> np.ndarray:

@@ -5,82 +5,18 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-import numpy as np
 import pandas as pd
-import pyarrow as pa
-import pyarrow.parquet as pq
 import pytest
 
 from fraud_detection.config import load_config
-from fraud_detection.features.build_features import FEATURES_B, FORBIDDEN_IN_A
+from fraud_detection.features.build_features import FORBIDDEN_IN_A
 from fraud_detection.models import train as tr
-
-SPLIT_SIZES = {"train": (300, 10), "validation": (120, 6), "test": (60, 30)}  # (rows, fraud)
-TEST_FIRST_STEP = 900
-
-
-def make_split(split: str, rows: int, fraud: int, first_step: int, seed: int) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-    y = np.zeros(rows, dtype=np.int32)
-    y[rng.choice(rows, size=fraud, replace=False)] = 1
-    df = pd.DataFrame(
-        {
-            "step": first_step + np.arange(rows, dtype=np.int32) // 10,
-            "type": np.where(rng.random(rows) < 0.5, "TRANSFER", "CASH_OUT"),
-            "amount": rng.uniform(1, 1e5, rows).round(2),
-            "name_orig": [f"C{split}{i}" for i in range(rows)],
-            "name_dest": [f"D{i % 17}" for i in range(rows)],
-            "is_fraud": y,
-        }
-    )
-    for col in FEATURES_B:
-        df[col] = rng.normal(size=rows) + 2.0 * y  # some signal so metrics are meaningful
-    df["day"] = (df["step"] // 24).astype(np.int32)
-    df["split"] = split
-    if split == "test":
-        # Poison: if any test row reached the model inputs, the null check would raise.
-        df["log_amount"] = np.nan
-    return df
+from tests.synthetic import SPLIT_SIZES, TEST_FIRST_STEP, build_project, make_split
 
 
 @pytest.fixture(scope="module")
 def fixture_config(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
-    out = tmp_path_factory.mktemp("train")
-    first = {"train": 1, "validation": 500, "test": TEST_FIRST_STEP}
-    frames = [
-        make_split(s, n, f, first[s], seed=i) for i, (s, (n, f)) in enumerate(SPLIT_SIZES.items())
-    ]
-    full = pd.concat(frames, ignore_index=True)
-    for name, cols in [("features_a", "A"), ("features_b", "B")]:
-        keep = [c for c in full.columns if cols == "B" or c not in FORBIDDEN_IN_A]
-        d = out / f"{name}.parquet"
-        d.mkdir()
-        pq.write_table(pa.Table.from_pandas(full[keep], preserve_index=False), d / "part-0.parquet")
-    summary = {
-        "splits": {
-            s: {"rows": n, "fraud_rows": f, "fraud_rate": f / n}
-            for s, (n, f) in SPLIT_SIZES.items()
-        }
-    }
-    (out / "split_summary.json").write_text(json.dumps(summary))
-
-    config = load_config()
-    config["paths"].update(
-        features_a=out / "features_a.parquet",
-        features_b=out / "features_b.parquet",
-        split_summary=out / "split_summary.json",
-        models_dir=out / "models",
-        metrics=out / "metrics.json",
-    )
-    config["training"]["negative_to_positive_ratio"] = 5
-    config["training"]["grids"] = {
-        "dummy": {},
-        "logistic_regression": {"C": [0.1, 1.0]},
-        "random_forest": {"n_estimators": [10], "max_depth": [3]},
-        "hist_gradient_boosting": {"max_iter": [10], "max_leaf_nodes": [7]},
-        "isolation_forest": {"n_estimators": [10]},
-    }
-    return config
+    return build_project(tmp_path_factory.mktemp("train"), poison_test=True)
 
 
 @pytest.fixture(scope="module")
