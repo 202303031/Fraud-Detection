@@ -1,17 +1,17 @@
 # Progress
 
 ## Current state
-- Current phase: 1
+- Current phase: 2
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: owner approval to push and start Phase 2 (PySpark ETL)
+- Next action: owner approval to push and start Phase 3 (EDA)
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
 |---|---|---|---|---|
 | 0 | Setup and context system | ✅ | 2026-12-21 | 73992ed |
 | 1 | Data acquisition | ✅ | 2026-12-21 | ed3deda |
-| 2 | PySpark ETL and validation | ⬜ | | |
+| 2 | PySpark ETL and validation | ✅ | 2026-12-21 | af8592c |
 | 3 | EDA | ⬜ | | |
 | 4 | Feature engineering | ⬜ | | |
 | 5 | Modelling | ⬜ | | |
@@ -30,8 +30,19 @@
   (from `data/raw/DATASET_INFO.json`, Phase 1).
 - Kaggle serves this public dataset anonymously: `make data` works with no credentials, and
   wrong credentials still download instead of failing (Phase 1).
+- ETL on the full data: 6,362,620 rows in and out, 0 dropped; no nulls, negative amounts,
+  unknown types, out-of-range steps or duplicate rows (Phase 2, `reports/data_quality_report.md`).
+- Fraud appears only in CASH_OUT (4,116) and TRANSFER (4,097); `isFlaggedFraud` fires on
+  16 TRANSFER rows only (Phase 2).
+- Origin balances are unreliable: 79.8050% of rows fail `oldbalanceOrg - amount ==
+  newbalanceOrig`, 32.8319% have both origin balances 0 with amount > 0 (Phase 2).
+- All 2,151,495 PAYMENT rows go to merchants, and every merchant destination has both
+  balances 0 (Phase 2).
+- Full ETL runs in about 11 s locally (local[*], 4g driver); clean.parquet is 244 MB (Phase 2).
 
 ## Known issues / open questions
+- The balance-mismatch check uses the spec's formula for every type, so CASH_IN rows (which
+  add to the balance) count as mismatches by definition. Break it down by type in EDA.
 - The Kaggle auth-failure message can't be triggered for real against this public dataset; it
   is covered by `tests/test_download.py::test_run_auth_failure_prints_help_and_exits_nonzero`.
 - graphify hooks use an absolute path to `.venv/bin/graphify`, so they live in the
@@ -39,6 +50,17 @@
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 2 (completed)
+- Done: `spark_session.py`, `quality_checks.py` (9 row checks in one pass + duplicates +
+  fraud by type + schema checks), `etl_pipeline.py` (explicit schema, drop hard failures,
+  snake_case, hour_of_day/day/is_merchant_dest, Parquet by type, report, row-count invariant
+  with independently counted drops); fixture CSV (2,004 rows, generator script with seed 42);
+  32 tests pass; `make etl` run on the full data.
+- Files changed: src/fraud_detection/etl/*, tests/conftest.py, tests/test_quality_checks.py,
+  tests/test_etl_pipeline.py, tests/fixtures/*, config/config.yaml, Makefile,
+  reports/data_quality_report.md, docs.
+- Next: Phase 3 after owner approval.
+
 ### 2026-12-21 – Phase 1 (completed)
 - Done: `download.py` (skip if present, kagglehub download, verify columns/rows/fraud, write
   DATASET_INFO.json with SHA-256, auth-failure help + exit code 2); `make data` wired;
