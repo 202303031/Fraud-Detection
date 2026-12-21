@@ -49,10 +49,12 @@ validation F1 0.4710):
 | 500 | 0.9980 | 499 |
 | 1000 | 0.9730 | 973 |
 
-PR-AUC depends on the base rate. Lift over the base rate (PR-AUC / fraud rate): validation
-290.17x (0.3958 / 0.001364), test
-59.36x (0.5834 / 0.009827). ROC-AUC, which does
-not depend on the base rate: validation 0.9332, test 0.9421.
+Validation vs test: PR-AUC rises from 0.3958 to 0.5834, but the fraud
+rate also rises from 0.1364% to 0.9827%,
+and PR-AUC grows with the base rate. ROC-AUC, which does not depend on the base rate, is similar
+(validation 0.9332, test 0.9421): ranking quality held up rather than
+improved. Lift over a random ranker (PR-AUC / fraud rate): validation 290.17x,
+test 59.36x.
 
 ## Limitations
 - **Synthetic data.** PaySim is simulated; patterns (e.g. fraud confined to two types, the

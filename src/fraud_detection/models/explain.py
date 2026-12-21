@@ -140,8 +140,9 @@ def top_reasons(
     return out
 
 
-def plot_summary(values: np.ndarray, X: pd.DataFrame, path: Path) -> Path:
+def plot_summary(values: np.ndarray, X: pd.DataFrame, path: Path, seed: int = 42) -> Path:
     """Global SHAP beeswarm summary plot."""
+    np.random.seed(seed)  # shap jitters the beeswarm with the global NumPy RNG
     plt.figure()
     shap.summary_plot(values, X, show=False, max_display=len(X.columns))
     plt.title("SHAP summary (test sample): impact on fraud log-odds")

@@ -137,7 +137,8 @@ def split_metrics(
         "recall_at_precision": recall_at_precision(y, scores, cfg["min_precision"]),
         "days": round(hours / HOURS_PER_DAY, 4),
     }
-    # PR-AUC depends on the base rate; the lift over it is comparable across splits.
+    # PR-AUC relative to a random ranker (whose PR-AUC is the base rate). Still base-rate
+    # dependent (its maximum is 1 / base rate), so compare splits with ROC-AUC instead.
     out["pr_auc_lift"] = round(out["pr_auc"] / out["base_rate"], 2)
     out["at_threshold"]["alerts_per_day"] = round(out["at_threshold"]["flagged"] / out["days"], 2)
     return out
@@ -369,10 +370,12 @@ validation F1 {thr["validation_f1"]:.4f}):
 |---|---:|---:|
 {pk}
 
-PR-AUC depends on the base rate. Lift over the base rate (PR-AUC / fraud rate): validation
-{val["pr_auc_lift"]:,.2f}x ({val["pr_auc"]:.4f} / {val["base_rate"]:.6f}), test
-{test["pr_auc_lift"]:,.2f}x ({test["pr_auc"]:.4f} / {test["base_rate"]:.6f}). ROC-AUC, which does
-not depend on the base rate: validation {val["roc_auc"]:.4f}, test {test["roc_auc"]:.4f}.
+Validation vs test: PR-AUC rises from {val["pr_auc"]:.4f} to {test["pr_auc"]:.4f}, but the fraud
+rate also rises from {100 * val["base_rate"]:.4f}% to {100 * test["base_rate"]:.4f}%,
+and PR-AUC grows with the base rate. ROC-AUC, which does not depend on the base rate, is similar
+(validation {val["roc_auc"]:.4f}, test {test["roc_auc"]:.4f}): ranking quality held up rather than
+improved. Lift over a random ranker (PR-AUC / fraud rate): validation {val["pr_auc_lift"]:,.2f}x,
+test {test["pr_auc_lift"]:,.2f}x.
 
 ## Limitations
 - **Synthetic data.** PaySim is simulated; patterns (e.g. fraud confined to two types, the
@@ -514,6 +517,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         explain.shap_values(explainer, sample[feats_a]),
         sample[feats_a],
         figures / "13_shap_summary.png",
+        seed=seed,
     )
     scores = anomaly_score(best_pipe, X_test)
     top_idx = np.argsort(-scores, kind="mergesort")[: int(cfg["top_flagged"])]
