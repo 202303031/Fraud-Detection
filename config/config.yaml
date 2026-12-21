@@ -17,6 +17,8 @@ paths:
   figures_dir: reports/figures
   metrics: reports/metrics.json
   data_quality_report: reports/data_quality_report.md
+  eda_summary: reports/eda_summary.json
+  eda_notebook: notebooks/01_eda.ipynb
   fixture_csv: tests/fixtures/sample_transactions.csv
 
 dataset:
