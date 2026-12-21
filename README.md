@@ -14,7 +14,7 @@ See [PROJECT_SPEC.md](PROJECT_SPEC.md) for the full specification.
 | 1 | Data acquisition | ✅ |
 | 2 | PySpark ETL and validation | ✅ |
 | 3 | EDA | ✅ |
-| 4 | Feature engineering | ⬜ |
+| 4 | Feature engineering | ✅ |
 | 5 | Modelling | ⬜ |
 | 6 | Evaluation and explainability | ⬜ |
 | 7 | Streamlit dashboard | ⬜ |

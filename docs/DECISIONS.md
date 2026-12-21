@@ -130,3 +130,46 @@ Source: `notebooks/01_eda.ipynb`, numbers from `reports/eda_summary.json`, figur
 - All 16 flagged rows are fraud (precision 100%) but recall is 0.19%. This is the rule-based
   baseline the ML models should beat on recall (Phase 9 "rule engine vs ML" story).
 
+## Phase 4 – Feature engineering
+
+### D4.1 Model only TRANSFER and CASH_OUT
+- From F3.2: all 8,213 fraud rows are in these two types. Scope: 2,770,409 rows. No fraud is
+  lost and 56% of rows are removed. Configured as `features.scope_types`.
+
+### D4.2 History windows cover strictly earlier steps, over all transaction types
+- `rangeBetween(unboundedPreceding, -1)` on `step`: transactions in the same hour are excluded
+  because their order within the hour is unknown. History is computed on every type (what a
+  bank knows at decision time) before restricting to the modelled types.
+- Accounts with no history get count 0, mean 0, ratio 0 (no nulls; count 0 marks "no history").
+- Proven by `test_window_features_use_only_earlier_steps`: changing or adding later
+  transactions never changes earlier rows' features.
+
+### D4.3 Distinct counterparts counted via first contact, not collect_set
+- `countDistinct` is not allowed over window frames, and `collect_set` grows quadratically for
+  busy accounts. Each (account, counterpart) pair is flagged on its first row and the flags are
+  summed over the past window. Exact, and linear.
+
+### D4.4 Origins almost never repeat; dest history is informative
+- Origins: 9,298 of 6,353,307 accounts (0.1463%) appear more than once, at most 3 times; only
+  4,003 in-scope rows (0.1445%) have any origin history. Origin features are kept as the spec
+  asks but carry little signal.
+- Destinations: 459,658 of 2,722,362 (16.8845%) repeat, up to 113 transactions; about 85% of
+  in-scope rows have destination history in every split.
+- In PaySim no sender pays the same destination twice, so `dest_unique_senders_before` equals
+  `dest_txn_count_before` on every row (and `orig_unique_dests_before` equals
+  `orig_txn_count_before`). The code handles repeats correctly (unit-tested); on this data the
+  pairs are redundant.
+
+### D4.5 Chronological split on whole steps
+- Boundaries are the first steps where the cumulative row share reaches 70% and 85%: train is
+  steps 1-323, validation 324-377, test 378-743. A step is never split across sets.
+
+### D4.6 Open for Phase 5: base-rate shift and the `day` feature
+- Fraud volume is flat over time but normal volume falls later in the month, so the fraud rate
+  rises: 0.1866% in train, 0.1364% in validation, 0.9827% in test. Test metrics that depend on
+  the base rate (precision, precision@K, PR-AUC) will look better than on validation; this
+  must be stated next to results.
+- `day` is 0-13 in train and 15-30 in test, and fraud's mean day is 14.87 vs 9.43 for normal.
+  It mostly tracks the drifting base rate and cannot generalise to unseen days. It stays in
+  set A per the spec; whether to drop it is a Phase 5 decision for the owner.
+

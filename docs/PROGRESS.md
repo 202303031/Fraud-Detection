@@ -1,10 +1,10 @@
 # Progress
 
 ## Current state
-- Current phase: 3
+- Current phase: 4
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: owner approval to push and start Phase 4 (feature engineering)
+- Next action: owner approval to push and start Phase 5 (modelling); decide on `day` (D4.6)
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
@@ -13,7 +13,7 @@
 | 1 | Data acquisition | ✅ | 2026-12-21 | ed3deda |
 | 2 | PySpark ETL and validation | ✅ | 2026-12-21 | af8592c |
 | 3 | EDA | ✅ | 2026-12-21 | 29c791f |
-| 4 | Feature engineering | ⬜ | | |
+| 4 | Feature engineering | ✅ | 2026-12-21 | f5aecd1 |
 | 5 | Modelling | ⬜ | | |
 | 6 | Evaluation and explainability | ⬜ | | |
 | 7 | Streamlit dashboard | ⬜ | | |
@@ -43,8 +43,20 @@
 - In 97.82% of fraud rows amount == full origin balance: balance features leak (Phase 3, F3.6).
 - Fraud rate by hour peaks at 22.30% (hour 5); fraud volume is flat over time (Phase 3, F3.4).
 - Benford: fraud amounts conform better (MAD 0.00414) than normal (0.01425) (Phase 3, F3.5).
+- Split (Phase 4, `make features`), in-scope TRANSFER + CASH_OUT rows:
+
+  | Split | Steps | Rows | Share | Fraud rows | Fraud rate |
+  |---|---|---:|---:|---:|---:|
+  | train | 1-323 | 1,951,895 | 70.46% | 3,643 | 0.1866% |
+  | validation | 324-377 | 410,437 | 14.82% | 560 | 0.1364% |
+  | test | 378-743 | 408,077 | 14.73% | 4,010 | 0.9827% |
+
+- Origins repeat for 0.1463% of accounts; dest unique-senders equals dest count on every row
+  (Phase 4, D4.4).
 
 ## Known issues / open questions
+- Test fraud rate (0.98%) is about 5x train (0.19%): report base rates next to test metrics (D4.6).
+- `day` feature does not generalise to unseen days (train 0-13, test 15-30). Keep or drop? (D4.6)
 - (Resolved in Phase 3, F3.7) CASH_IN balance mismatches are 100% by definition.
 - The Kaggle auth-failure message can't be triggered for real against this public dataset; it
   is covered by `tests/test_download.py::test_run_auth_failure_prints_help_and_exits_nonzero`.
@@ -53,6 +65,15 @@
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 4 (completed)
+- Done: `build_features.py` (history windows over earlier steps, first-contact distinct counts,
+  set A and B, chronological split on whole steps, fraud asserted in every split); `make
+  features` on full data in about 17 s; features_A (21 cols) and features_B written, no nulls;
+  13 new tests (60 total pass) incl. the no-future-information perturbation test.
+- Files changed: src/fraud_detection/features/build_features.py, tests/test_build_features.py,
+  config/config.yaml, Makefile, docs.
+- Next: Phase 5 after owner approval.
+
 ### 2026-12-21 – Phase 3 (completed)
 - Done: `src/fraud_detection/eda.py` (summaries, Benford test with Nigrini MAD, 7 figure
   functions, `summarize`), `notebooks/01_eda.ipynb` (calls eda.py only), `make eda` executes
