@@ -45,3 +45,25 @@ def test_wrong_columns_raise_invalid_input(trained_config: dict) -> None:
     bad = pd.DataFrame({"foo": [1], "bar": [2]})
     with pytest.raises(predict.InvalidInputError, match="Missing required columns"):
         predict.score_transactions(bad, config=trained_config)
+
+
+def test_only_out_of_scope_rows_are_not_scored(trained_config: dict, fixture_csv: Path) -> None:
+    raw = pd.read_csv(fixture_csv)
+    raw = raw[~raw["type"].isin(["TRANSFER", "CASH_OUT"])].reset_index(drop=True)
+    out = predict.score_transactions(raw, config=trained_config)
+    assert len(out) == len(raw) and not out["scored"].any()
+    assert (out["risk_score"] == 0).all()
+    assert out["reason_1"].str.startswith("Not scored").all()
+    assert (out["reason_2"] == "").all() and (out["reason_3"] == "").all()
+
+
+def test_bad_rows_are_dropped_and_reported(trained_config: dict, fixture_csv: Path) -> None:
+    raw = pd.read_csv(fixture_csv)
+    bad_rows = [raw.index[raw["type"] == "TRANSFER"][0], raw.index[raw["type"] == "CASH_OUT"][0]]
+    raw.loc[bad_rows[0], "amount"] = -1.0
+    raw.loc[bad_rows[1], "nameDest"] = None
+    out = predict.score_transactions(raw, config=trained_config)
+    assert out.attrs["dropped_rows"] == 2
+    assert len(out) == len(raw) - 2
+    assert not set(bad_rows) & set(out.index)
+    assert out.index.is_monotonic_increasing
