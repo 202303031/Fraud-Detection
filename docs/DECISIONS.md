@@ -173,3 +173,71 @@ Source: `notebooks/01_eda.ipynb`, numbers from `reports/eda_summary.json`, figur
   It mostly tracks the drifting base rate and cannot generalise to unseen days. It stays in
   set A per the spec; whether to drop it is a Phase 5 decision for the owner.
 
+
+## Phase 5 – Modelling
+
+### D5.1 Drop `day` from the model inputs (owner decision; resolves D4.6)
+- Train covers days 0-13 and test days 15-30, so `day` cannot generalise to unseen days and
+  mostly tracks the rising fraud base rate (D4.6). It stays in features_A/B.parquet; the
+  model inputs are FEATURES_A (and FEATURES_B) minus `training.excluded_features: [day]`.
+  Set A model inputs: 13 columns. Covered by
+  `test_day_and_leaky_columns_absent_from_set_a_inputs`.
+
+### D5.2 The test split cannot be loaded in Phase 5
+- `load_splits` accepts only `train` and `validation` (a code constant, not config), pushes the
+  split filter into the pyarrow Parquet scan, and re-checks the result. Asking for `test` raises
+  `ForbiddenSplitError`. Data is read with pyarrow, not Spark `toPandas` (PySpark 3.5 with
+  pandas 3).
+- The test base rate in metrics.json comes from `reports/split_summary.json`, now written by
+  `make features` (counts only), so no test row is read. Tests: `test_loader_refuses_test_split`,
+  `test_run_never_requests_test_split` (a spy on the loader), and fixture test rows contain
+  nulls, so any test row reaching the model inputs would fail the null check.
+
+### D5.3 Downsampling, tuning and model choices
+- TRAIN only: all 3,643 fraud rows plus 72,860 seeded-random normal rows (20:1), 76,503 rows.
+  Rows get a stable sort first, so the sample does not depend on file order. Validation keeps
+  the real distribution.
+- Small grids in `config.yaml` (`training.grids`), each candidate scored by VALIDATION PR-AUC
+  (average precision); ties keep the first candidate. LogisticRegression: C in {0.01, 0.1, 1};
+  RandomForest: max_depth in {10, 20} x min_samples_leaf in {1, 5}, 200 trees;
+  HistGradientBoosting: learning_rate in {0.05, 0.1} x max_leaf_nodes in {15, 31}, 300
+  iterations, early stopping off (no random internal split). DummyClassifier (prior) and
+  IsolationForest (200 trees) are not tuned: one has no parameters worth tuning, the other is
+  unsupervised and should not be tuned on labels.
+- IsolationForest is fit on all 1,951,895 train rows without labels (downsampling would use
+  labels); its score is `-score_samples`, higher = more anomalous.
+- LogisticRegression picked C=1.0, the edge of its grid, but the three candidates differ only
+  in the 4th decimal of PR-AUC (0.021605-0.021707), so widening the grid is not worth it.
+
+### D5.4 Results (validation, from reports/metrics.json)
+| Set | Model | Chosen params | Train rows (fraud) | Val PR-AUC | Val ROC-AUC |
+|---|---|---|---:|---:|---:|
+| A | dummy | - | 76,503 (3,643) | 0.0014 | 0.5000 |
+| A | logistic_regression | C=1.0 | 76,503 (3,643) | 0.0217 | 0.8298 |
+| A | random_forest | max_depth=20, min_samples_leaf=5, n_estimators=200 | 76,503 (3,643) | 0.2627 | 0.9258 |
+| A | hist_gradient_boosting | learning_rate=0.05, max_iter=300, max_leaf_nodes=15 | 76,503 (3,643) | 0.3958 | 0.9332 |
+| A | isolation_forest | n_estimators=200 | 1,951,895 (3,643) | 0.0035 | 0.7720 |
+| B | hist_gradient_boosting | learning_rate=0.05, max_iter=300, max_leaf_nodes=15 | 76,503 (3,643) | 1.0000 | 1.0000 |
+
+- Best on set A: HistGradientBoosting. The Dummy PR-AUC (0.0014) equals the validation base
+  rate (0.1364%), the floor any model must beat. ROC-AUC looks high for every model; PR-AUC is
+  the honest comparison at this imbalance.
+- Linear and unsupervised models barely beat the floor: the signal is in non-linear
+  interactions of amount, type and destination history.
+
+### D5.5 Leakage measured: set B is perfect on validation
+- The same HistGradientBoosting configuration on the same 76,503 training rows, with balance
+  columns added (set B), reaches validation PR-AUC 1.0 vs 0.395798 on set A (+0.604202). This
+  confirms F3.6: balance columns identify PaySim fraud by construction. Set B is kept only as
+  this measurement and is never a candidate model.
+
+### D5.6 Reproducibility
+- Seed 42 in every estimator and in downsampling; metrics rounded to 6 decimals. Two runs of
+  `make train` gave byte-identical metrics.json (SHA-1 6634f783...). One run takes about 19 s.
+- Models saved with joblib (compress=3); the largest is random_forest at 8.0 MB, under the
+  50 MB limit (`training.max_model_mb`, checked on save).
+
+### D5.7 Redundant features kept (D4.4)
+- `dest_unique_senders_before` equals `dest_txn_count_before` on every row (and the orig pair
+  likewise). Not removed without an owner decision; tree models are unaffected, and they could
+  be dropped before Phase 6 explanations to avoid split SHAP credit between twins.

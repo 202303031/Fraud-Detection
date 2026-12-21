@@ -1,10 +1,10 @@
 # Progress
 
 ## Current state
-- Current phase: 4
+- Current phase: 5
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: owner approval to push and start Phase 5 (modelling); decide on `day` (D4.6)
+- Next action: owner approval to push and start Phase 6 (evaluation and explainability)
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
@@ -14,7 +14,7 @@
 | 2 | PySpark ETL and validation | ✅ | 2026-12-21 | af8592c |
 | 3 | EDA | ✅ | 2026-12-21 | 29c791f |
 | 4 | Feature engineering | ✅ | 2026-12-21 | f5aecd1 |
-| 5 | Modelling | ⬜ | | |
+| 5 | Modelling | ✅ | 2026-12-21 | 46e0ea4 |
 | 6 | Evaluation and explainability | ⬜ | | |
 | 7 | Streamlit dashboard | ⬜ | | |
 | 8 | Quality, packaging, README | ⬜ | | |
@@ -53,10 +53,19 @@
 
 - Origins repeat for 0.1463% of accounts; dest unique-senders equals dest count on every row
   (Phase 4, D4.4).
+- `day` is not a model input (owner decision D5.1); set A model inputs are 13 columns (Phase 5).
+- Train after 20:1 downsampling: 76,503 rows, 3,643 fraud; validation untouched (Phase 5).
+- Validation PR-AUC on set A (`reports/metrics.json`): hist_gradient_boosting 0.395798 (best),
+  random_forest 0.262711, logistic_regression 0.021707, isolation_forest 0.003509, dummy
+  0.001364 (= validation base rate). Same HGB config on set B: 1.0 (leakage, D5.5) (Phase 5).
+- Test base rate is 5.265x train (from `reports/split_summary.json`; test rows not loaded).
+- `make train` takes about 19 s and is byte-for-byte reproducible; largest model 8.0 MB (Phase 5).
 
 ## Known issues / open questions
 - Test fraud rate (0.98%) is about 5x train (0.19%): report base rates next to test metrics (D4.6).
-- `day` feature does not generalise to unseen days (train 0-13, test 15-30). Keep or drop? (D4.6)
+- (Resolved in Phase 5, D5.1) `day` dropped from model inputs.
+- Redundant twins (`dest_unique_senders_before` == `dest_txn_count_before`, D4.4/D5.7) are still
+  model inputs; owner to decide whether to drop them before Phase 6 SHAP explanations.
 - (Resolved in Phase 3, F3.7) CASH_IN balance mismatches are 100% by definition.
 - The Kaggle auth-failure message can't be triggered for real against this public dataset; it
   is covered by `tests/test_download.py::test_run_auth_failure_prints_help_and_exits_nonzero`.
@@ -65,6 +74,18 @@
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 5 (completed)
+- Done: pushed Phase 4; `build_features` now writes `reports/split_summary.json` (counts per
+  split); `models/train.py` (pyarrow loader that refuses the test split, train-only seeded
+  20:1 downsampling, 5 Pipelines on set A without `day`, config grids chosen by validation
+  PR-AUC, best config retrained on set B, joblib models with a size check, metrics.json);
+  `make train` wired, run twice with identical metrics.json; 11 new tests (71 total pass),
+  lint clean.
+- Files changed: src/fraud_detection/models/train.py, src/fraud_detection/features/
+  build_features.py, tests/test_train.py, tests/test_build_features.py, config/config.yaml,
+  Makefile, reports/metrics.json, reports/split_summary.json, docs.
+- Next: Phase 6 after owner approval.
+
 ### 2026-12-21 – Phase 4 (completed)
 - Done: `build_features.py` (history windows over earlier steps, first-contact distinct counts,
   set A and B, chronological split on whole steps, fraud asserted in every split); `make

@@ -15,7 +15,7 @@ See [PROJECT_SPEC.md](PROJECT_SPEC.md) for the full specification.
 | 2 | PySpark ETL and validation | ✅ |
 | 3 | EDA | ✅ |
 | 4 | Feature engineering | ✅ |
-| 5 | Modelling | ⬜ |
+| 5 | Modelling | ✅ |
 | 6 | Evaluation and explainability | ⬜ |
 | 7 | Streamlit dashboard | ⬜ |
 | 8 | Quality, packaging, README | ⬜ |
