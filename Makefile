@@ -39,5 +39,6 @@ test:
 
 lint:
 	$(PYTHON) -m ruff check src tests app
+	$(PYTHON) -m ruff format --check src tests app
 
 all: data etl features train evaluate
