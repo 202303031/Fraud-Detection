@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Data and models (never committed)
+/data/
+models/*
+!models/model_card.md
+
+# Secrets
+.env
+kaggle.json
+
+graphify-out/cache/
+graphify-out/manifest.json
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json
+.claude/*.graphify-bak
+
+# graphify: commit only GRAPH_REPORT.md and graph.json
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/graph.json

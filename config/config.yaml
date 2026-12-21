@@ -1,0 +1,51 @@
+# Central configuration. Paths are relative to the repository root.
+
+project:
+  name: fraud-detection
+  random_seed: 42
+
+paths:
+  raw_dir: data/raw
+  raw_csv: data/raw/paysim.csv
+  dataset_info: data/raw/DATASET_INFO.json
+  processed_dir: data/processed
+  clean_parquet: data/processed/clean.parquet
+  features_a: data/processed/features_A.parquet
+  features_b: data/processed/features_B.parquet
+  models_dir: models
+  reports_dir: reports
+  figures_dir: reports/figures
+  metrics: reports/metrics.json
+  data_quality_report: reports/data_quality_report.md
+  fixture_csv: tests/fixtures/sample_transactions.csv
+
+dataset:
+  kaggle_slug: ealaxi/paysim1
+  expected_rows: 6362620
+  expected_columns:
+    - step
+    - type
+    - amount
+    - nameOrig
+    - oldbalanceOrg
+    - newbalanceOrig
+    - nameDest
+    - oldbalanceDest
+    - newbalanceDest
+    - isFraud
+    - isFlaggedFraud
+  max_step: 744
+
+spark:
+  app_name: fraud-detection-etl
+  master: local[*]
+  driver_memory: 4g
+  shuffle_partitions: 8
+
+split:
+  train: 0.70
+  validation: 0.15
+  test: 0.15
+
+training:
+  negative_to_positive_ratio: 20
