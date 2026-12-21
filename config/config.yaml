@@ -35,6 +35,13 @@ dataset:
     - isFraud
     - isFlaggedFraud
   max_step: 744
+  transaction_types: [CASH_IN, CASH_OUT, DEBIT, PAYMENT, TRANSFER]
+
+quality:
+  # Columns that must never be null; rows with nulls here are dropped.
+  key_columns: [step, type, amount, nameOrig, nameDest, isFraud]
+  # Absolute tolerance when comparing balances (amounts have 2 decimals).
+  balance_tolerance: 0.01
 
 spark:
   app_name: fraud-detection-etl
