@@ -24,6 +24,24 @@ The test fraud rate is about 5x the training rate, which raises PR-AUC and preci
 [models/model_card.md](models/model_card.md) and [the leakage report](reports/leakage_report.md).
 Data is synthetic (PaySim).
 
+## Dashboard
+
+`make app` opens a Streamlit dashboard that reads only `models/`, `reports/` and
+`tests/fixtures/` (the raw data is not needed). Four pages:
+
+- **Overview**: transactions, fraud rate, amount at risk, fraud by type, Benford test.
+- **Data quality**: the ETL checks from `reports/data_quality_report.md`.
+- **Model performance**: precision-recall curve, a threshold slider that updates precision,
+  recall, alerts per day and the confusion matrix, with the base-rate caveat.
+- **Score transactions**: upload a PaySim-format CSV (or use the sample file), see the riskiest
+  rows with their top three reasons, download the scored CSV.
+
+| Overview | Model performance |
+|---|---|
+| ![Overview](reports/figures/app_overview.png) | ![Model performance](reports/figures/app_model_performance.png) |
+| **Data quality** | **Score transactions** (sample file) |
+| ![Data quality](reports/figures/app_data_quality.png) | ![Score transactions](reports/figures/app_score_transactions.png) |
+
 ## Project Status
 
 | Phase | Name | Status |
@@ -35,5 +53,5 @@ Data is synthetic (PaySim).
 | 4 | Feature engineering | ✅ |
 | 5 | Modelling | ✅ |
 | 6 | Evaluation and explainability | ✅ |
-| 7 | Streamlit dashboard | ⬜ |
+| 7 | Streamlit dashboard | ✅ |
 | 8 | Quality, packaging, README | ⬜ |

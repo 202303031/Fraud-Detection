@@ -303,3 +303,61 @@ Source: `notebooks/01_eda.ipynb`, numbers from `reports/eda_summary.json`, figur
   `n_jobs=1` for prediction. The SHAP beeswarm jitter gets a seeded `rng`. Two runs of `make
   evaluate` now give byte-identical metrics.json, figures, reports and model card.
 - `make evaluate` takes about 40 s (permutation importance is most of it).
+
+## Phase 7 – Streamlit dashboard
+
+### D7.1 Logic in `fraud_detection.dashboard`, pages only lay out
+- `dashboard/data.py` (loading, validation, computations; no Streamlit import),
+  `dashboard/charts.py` (Altair charts), `dashboard/ui.py` (cached loaders, friendly
+  "run `make ...` first" message). The four pages in `app/views/` only arrange what these return.
+- The app reads only `models/`, `reports/` and `tests/fixtures/`: `guard_path` refuses any other
+  path, and a test records every file opened while all pages run and asserts none is under
+  `data/`.
+- Caches (`st.cache_data` for reports, `st.cache_resource` for the model) are keyed on path and
+  modification time, so new `make evaluate` output shows without a restart.
+- `FRAUD_DETECTION_CONFIG` points the app at another config file; the tests use it to run every
+  page with `streamlit.testing.v1.AppTest` on a synthetic project (`tests/synthetic.py`), so no
+  real model or data is needed.
+
+### D7.2 Pages live in `app/views/`, not `app/pages/` (owner decision)
+- When a `pages/` folder sits next to the entrypoint, Streamlit 1.68 runs its legacy multipage
+  mode and never executes `st.navigation` (sidebar showed "streamlit app" and file names). The
+  owner chose to keep `st.navigation` (titles, icons, URLs `/`, `/data-quality`,
+  `/model-performance`, `/score`) and rename the folder. This differs from the spec's
+  `app/pages/*.py`; a test asserts `app/pages/` does not come back.
+
+### D7.3 "Amount at risk" is the total amount of fraud transactions, added to the EDA summary
+- `eda.amount_totals` writes `amount_totals` (all amounts, fraud amounts, fraud share) into
+  `reports/eda_summary.json` (`make eda` re-run; figures unchanged byte for byte). An exact sum
+  was preferred to mean x count from the existing quantile table.
+- Value (from `eda_summary.json`): 12,056,415,427.84, which is 1.0535% of all money moved.
+
+### D7.4 Threshold slider reads an exported table, not the model
+- `evaluate.threshold_curve` writes `reports/threshold_curve.csv` for the best model on
+  validation and test: precision, recall, confusion counts and alerts per day at up to
+  `evaluation.curve_points` (1000) thresholds per split, log-spaced by rank from the top, plus
+  the validation-chosen threshold. 1,422 rows in total (`metrics.json`). Even spacing was tried
+  first and left a gap between 1 and 181 alerts at the top of the curve, where review budgets sit.
+- Each row equals `at_threshold()` at the same threshold (tested). The slider only offers
+  thresholds in the table, so the numbers shown are exact, not interpolated. Two runs of
+  `make evaluate` still give byte-identical `metrics.json` and `threshold_curve.csv`.
+- The page shows the base-rate caveat (D6.3) next to the numbers for whichever split is picked.
+
+### D7.5 Scoring page reuses `predict.score_transactions`
+- No feature logic in the app. Unreadable files (parser or encoding errors) and missing columns
+  both become `InvalidInputError` and show one `st.error`, never a traceback. The page reports
+  rows in, scored, out-of-scope and dropped rows (`result.attrs["dropped_rows"]`).
+- A "use the sample file" toggle loads `tests/fixtures/sample_transactions.csv`; `?sample=1` in
+  the URL switches it on, so the page renders scored without clicks (used for screenshots).
+
+### D7.6 Charts: Altair, same palette as the report figures, light theme pinned
+- Altair ships with Streamlit, so no new dependency. Colours follow `evaluate.MODEL_COLORS`
+  (validated palette slots 1-2), gray for reference lines, one-hue blue for the confusion
+  matrix; tooltips on every chart and a table view in an expander.
+- `.streamlit/config.toml` pins the light theme because the charts are styled for a light
+  surface (headless Chrome otherwise picked the dark theme).
+
+### D7.7 Screenshots
+- `reports/figures/app_*.png`, taken from `make app` with headless Google Chrome driven over
+  its DevTools protocol (waits until Streamlit has finished rendering; a plain `--screenshot`
+  captured only the loading skeleton). Each one was checked by eye before committing.

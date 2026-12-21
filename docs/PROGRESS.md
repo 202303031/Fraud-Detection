@@ -1,10 +1,10 @@
 # Progress
 
 ## Current state
-- Current phase: 6
+- Current phase: 7
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: owner approval to push and start Phase 7 (Streamlit dashboard)
+- Next action: owner approval to push and start Phase 8 (Quality, packaging, README)
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
@@ -16,7 +16,7 @@
 | 4 | Feature engineering | ✅ | 2026-12-21 | f5aecd1 |
 | 5 | Modelling | ✅ | 2026-12-21 | 46e0ea4 |
 | 6 | Evaluation and explainability | ✅ | 2026-12-21 | 1df320d |
-| 7 | Streamlit dashboard | ⬜ | | |
+| 7 | Streamlit dashboard | ✅ | 2026-12-21 | b6a531e |
 | 8 | Quality, packaging, README | ⬜ | | |
 
 ## Key facts learned (append only)
@@ -66,6 +66,15 @@
 - Validation-to-test PR-AUC rise is mostly the base rate; ROC-AUC 0.933185 vs 0.94213 (D6.3).
 - `make evaluate` takes about 40 s, reproducible byte for byte; scoring the 2,004-row fixture
   CSV with `predict.py` takes about 1.3 s, no Spark needed (Phase 6).
+- Amount at risk (total amount of fraud rows) is 12,056,415,427.84, 1.0535% of all money moved
+  (`reports/eda_summary.json` `amount_totals`, Phase 7, D7.3).
+- `reports/threshold_curve.csv` has 1,422 rows (best model, validation + test); `make evaluate`
+  stays byte-for-byte reproducible with it (Phase 7, D7.4).
+- Streamlit 1.68 runs its legacy multipage mode whenever `pages/` sits next to the entrypoint
+  and then ignores `st.navigation`; pages live in `app/views/` (D7.2). Edits under `src/` need
+  a restart of `make app` (Streamlit only reloads the page scripts).
+- The fixture CSV through the app: 2,004 rows, 864 scored, 1,140 out of scope, 0 dropped
+  (Phase 7). 112 tests pass; `make test` takes about 15 s.
 
 ## Known issues / open questions
 - Test fraud rate (0.98%) is about 5x train (0.19%): report base rates next to test metrics (D4.6).
@@ -80,6 +89,21 @@
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 7 (completed)
+- Done: pushed Phase 6; `eda.amount_totals` + re-ran `make eda` (amount at risk);
+  `evaluate.threshold_curve` -> `reports/threshold_curve.csv` (log-spaced, chosen threshold
+  included), `make evaluate` run twice byte-identical; `fraud_detection.dashboard`
+  (data/charts/ui) + `app/streamlit_app.py` with `st.navigation` and 4 pages in `app/views/`
+  (owner chose `views/` over `pages/`, D7.2); `make app` wired, `make lint` now covers `app/`;
+  light theme pinned; 24 new tests (17 AppTest/dashboard, 6 threshold curve, 1 EDA), 112 total
+  pass; 4 screenshots checked and saved.
+- Files changed: src/fraud_detection/{eda.py,models/evaluate.py,dashboard/*},
+  app/streamlit_app.py, app/views/*.py (app/pages/.gitkeep removed), tests/test_{eda,evaluate,
+  dashboard}.py, tests/synthetic.py, config/config.yaml, Makefile, .streamlit/config.toml,
+  reports/{eda_summary.json,metrics.json,threshold_curve.csv,figures/app_*.png},
+  notebooks/01_eda.ipynb, README.md, docs.
+- Next: Phase 8 after owner approval.
+
 ### 2026-12-21 – Phase 6 (completed)
 - Done: pushed Phase 5; `pandas_features.py` (Spark-parity-tested scoring features),
   `explain.py` (tree + exact linear SHAP, plain-language reasons, twins merged), `evaluate.py`
