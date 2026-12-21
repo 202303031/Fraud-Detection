@@ -1,0 +1,6 @@
+# Dashboard settings (make app). Charts are styled for a light surface.
+[theme]
+base = "light"
+
+[browser]
+gatherUsageStats = false

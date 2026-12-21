@@ -32,12 +32,12 @@ evaluate:
 	$(PYTHON) -m fraud_detection.models.evaluate
 
 app:
-	@echo "Not implemented yet (Phase 7)." && exit 1
+	$(PYTHON) -m streamlit run app/streamlit_app.py
 
 test:
 	$(PYTHON) -m pytest -q
 
 lint:
-	$(PYTHON) -m ruff check src tests
+	$(PYTHON) -m ruff check src tests app
 
 all: data etl features train evaluate
