@@ -20,7 +20,7 @@ etl:
 	$(PYTHON) -m fraud_detection.etl.etl_pipeline
 
 eda:
-	@echo "Not implemented yet (Phase 3)." && exit 1
+	$(PYTHON) -m jupyter nbconvert --to notebook --execute --inplace notebooks/01_eda.ipynb
 
 features:
 	@echo "Not implemented yet (Phase 4)." && exit 1
