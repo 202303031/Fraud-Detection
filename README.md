@@ -212,4 +212,4 @@ See [PROJECT_SPEC.md](PROJECT_SPEC.md) for the full specification.
 | 5 | Modelling | ✅ |
 | 6 | Evaluation and explainability | ✅ |
 | 7 | Streamlit dashboard | ✅ |
-| 8 | Quality, packaging, README | ⬜ |
+| 8 | Quality, packaging, README | ✅ |

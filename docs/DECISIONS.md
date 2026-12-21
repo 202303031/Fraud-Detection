@@ -361,3 +361,65 @@ Source: `notebooks/01_eda.ipynb`, numbers from `reports/eda_summary.json`, figur
 - `reports/figures/app_*.png`, taken from `make app` with headless Google Chrome driven over
   its DevTools protocol (waits until Streamlit has finished rendering; a plain `--screenshot`
   captured only the loading skeleton). Each one was checked by eye before committing.
+
+## Phase 8 – Quality, packaging and README
+
+### D8.1 Test gaps filled, coverage measured with pytest-cov (owner approved)
+- Quality checks, Spark features and pandas features already had direct tests plus the
+  Spark-vs-pandas parity and no-future-information tests. Real gaps were: predict with only
+  out-of-scope rows (the in-scope branch skipped), bad rows dropped through
+  `score_transactions`, a reordered header in `check_columns`, and a non-numeric `amount`
+  in the pandas validator. One test each was added.
+- `pytest-cov==7.1.0` added to `requirements.txt` after the owner approved; `make test` prints
+  line coverage for `fraud_detection`. No minimum is enforced: the percentage is a report,
+  not a gate. EDA plotting functions (exercised by `make eda`, not by tests) are the main
+  uncovered code.
+- `make lint` also runs `ruff format --check`, so formatting is enforced in CI, not only lint.
+
+### D8.2 CI: one job, `make setup lint test`, fixture data only
+- Ubuntu, Python 3.11 (`setup-python`), Temurin Java 17 (`setup-java`), `uv` with its cache
+  keyed on `requirements.txt`. `JAVA_HOME` is written to `$GITHUB_ENV` so the Makefile's
+  `JAVA_HOME ?=` keeps the runner's JDK instead of looking for Homebrew.
+- CI calls the same `make` targets as a developer, so local and CI runs cannot drift.
+- Tests use only `tests/fixtures/` and synthetic projects in temporary folders. Checked by
+  running the full suite in a clean local clone with no `data/` and no `models/*.joblib`:
+  all passed, so no test needed fixing.
+
+### D8.3 Docker image: app-only requirements file, no Java
+- `requirements-app.txt` lists only what the app imports, with the same pins as
+  `requirements.txt` (`tests/test_packaging.py` fails if they drift). It leaves out jupyter,
+  kagglehub, pytest, pytest-cov, ruff and graphify. `python-dotenv` stays: `etl_pipeline`
+  imports `data.download`, which imports it at module level (kagglehub is imported lazily).
+- `pyspark` stays in: `pandas_features` and `train` import shared constants (`SNAKE_CASE`,
+  `FEATURES_A`) from the Spark modules. Importing pyspark needs no JVM, so the image has no
+  Java. Moving those constants into Spark-free modules would make the image smaller, but it is
+  a refactor of tested training code for an image-size gain only; not done.
+- The repo layout is kept under `/app` with `PYTHONPATH=/app/src` (no package install),
+  because `config.py` resolves paths from the repository root.
+- `models/` is copied from the build context: build after `make train` (and `make evaluate`
+  for the reports). `models/model_card.md` is tracked, so the copy never fails; without
+  `.joblib` files the app shows its "run `make train`" message.
+- Non-root user (uid 1000), `EXPOSE 8501`, healthcheck on `/_stcore/health` with Python's
+  `urllib` (the slim image has no curl). `.dockerignore` excludes `data/`, `.venv`, `.git`,
+  `graphify-out`, `.env`, `kaggle.json`, notebooks and docs.
+- `PIP_DEFAULT_TIMEOUT=120`: the first build failed with a read timeout from
+  files.pythonhosted.org while downloading wheels (pip's default is 15 s); the rebuild with
+  120 s succeeded.
+- Verified: build, `docker run`, `/_stcore/health` returns `ok` and Docker reports the
+  container `healthy`; runs as `appuser` (uid 1000) with no Java; `predict` on the fixture CSV
+  inside the container scored 2,004 rows (864 in scope, 0 dropped). With an empty `models/`
+  mounted, the app stays healthy and the scoring page says to run `make train`.
+
+### D8.4 README numbers are tested, not assumed
+- The README's results and split tables sit between HTML comment markers and show values
+  exactly as stored in `reports/metrics.json` (no rounding). `tests/test_readme.py` parses them
+  and asserts equality for every cell, checks that the "(best)" row is `best_model`, and
+  checks the numbers quoted in prose. A one-digit change was confirmed to fail the test.
+
+### D8.5 Fresh-clone check
+- `git clone` of the pushed repo, then `make setup data all` and `make test lint` in the
+  clone: all succeeded. `metrics.json`, `split_summary.json`, `threshold_curve.csv`, the
+  leakage report, the top-flagged CSV and the model card came out byte-identical to the
+  committed files; `data_quality_report.md` differs only in its "Generated" timestamp.
+- `make data` copied the CSV from kagglehub's local cache instead of downloading it again,
+  then ran the usual verification. A machine without that cache downloads about 470 MB.

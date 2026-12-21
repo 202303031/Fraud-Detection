@@ -1,10 +1,11 @@
 # Progress
 
 ## Current state
-- Current phase: 7
+- Current phase: 8
 - Status: DONE – WAITING FOR HUMAN APPROVAL
 - Last updated: 2026-12-21
-- Next action: owner approval to push and start Phase 8 (Quality, packaging, README)
+- Next action: owner approval to push the last Phase 8 commits; Phase 9 only if the owner
+  picks an optional extra
 
 ## Phase tracker
 | Phase | Name | Status | Date done | Commit |
@@ -17,7 +18,7 @@
 | 5 | Modelling | ✅ | 2026-12-21 | 46e0ea4 |
 | 6 | Evaluation and explainability | ✅ | 2026-12-21 | 1df320d |
 | 7 | Streamlit dashboard | ✅ | 2026-12-21 | b6a531e |
-| 8 | Quality, packaging, README | ⬜ | | |
+| 8 | Quality, packaging, README | ✅ | 2026-12-21 | 4aaa8aa |
 
 ## Key facts learned (append only)
 - Environment: Python 3.11.15 (`.venv`, managed by `uv`), PySpark 3.5.10, scikit-learn 1.9.1,
@@ -75,6 +76,18 @@
   a restart of `make app` (Streamlit only reloads the page scripts).
 - The fixture CSV through the app: 2,004 rows, 864 scored, 1,140 out of scope, 0 dropped
   (Phase 7). 112 tests pass; `make test` takes about 15 s.
+- 126 tests pass, line coverage 87% (pytest-cov, `make test` about 21 s); lowest is `eda.py`
+  (plots run by `make eda`, not by tests) (Phase 8).
+- The app imports pyspark (shared constants) and python-dotenv (via `data.download`) but never
+  starts Spark: `requirements-app.txt` + no Java is enough to run it (Phase 8, D8.3).
+- CI (GitHub Actions) run 50854971023 on d44d5e2: green, job 1m25s; the uv cache cuts
+  install to about 4 s. `gh` is not installed here: runs are read through the public
+  GitHub REST API with curl (Phase 8).
+- Fresh clone: clone 3 s, `make setup` 3 s, `make data` 19 s (kagglehub cache hit),
+  `make all` 172 s, `make test lint` 24 s; outputs byte-identical except the quality-report
+  timestamp (Phase 8, D8.5).
+- Docker image `fraud-detection` builds in about 2.5 min, 2.24 GB as listed by Docker Desktop;
+  health `ok`, container `healthy` (Phase 8). Docker Desktop must be running (`open -a Docker`).
 
 ## Known issues / open questions
 - Test fraud rate (0.98%) is about 5x train (0.19%): report base rates next to test metrics (D4.6).
@@ -89,6 +102,20 @@
   and move its hooks there. The committed `.claude/settings.json` holds only attribution settings.
 
 ## Session log (newest first)
+### 2026-12-21 – Phase 8 (completed)
+- Done: pushed Phase 7; 4 new tests for real gaps (predict out-of-scope-only and dropped
+  rows, `check_columns` order, non-numeric amount); pytest-cov added (owner approved),
+  `make lint` checks formatting; CI workflow (green); clean-clone check showed no test needs
+  `data/` or `models/*.joblib`; Dockerfile + `.dockerignore` + `requirements-app.txt` with a
+  pin-sync test, image built, run, health checked, sample scored; final README with Mermaid
+  diagram, tested results and split tables (`tests/test_readme.py`); PROJECT_SPEC.md app
+  pages line now `app/views/` (owner approved); fresh-clone DoD run; D8.1-D8.5.
+- Files changed: tests/test_{predict,quality_checks,pandas_features,readme,packaging}.py,
+  .github/workflows/ci.yml, Dockerfile, .dockerignore, requirements-app.txt,
+  requirements.txt, Makefile, pyproject.toml, README.md, PROJECT_SPEC.md, docs.
+- Not done (owner skipped): screenshot regeneration script.
+- Next: owner approval to push; Phase 9 only if the owner picks an item.
+
 ### 2026-12-21 – Phase 7 (completed)
 - Done: pushed Phase 6; `eda.amount_totals` + re-ran `make eda` (amount at risk);
   `evaluate.threshold_curve` -> `reports/threshold_curve.csv` (log-spaced, chosen threshold
