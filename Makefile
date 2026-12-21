@@ -14,7 +14,7 @@ setup:
 	$(JAVA_HOME)/bin/java -version
 
 data:
-	@echo "Not implemented yet (Phase 1)." && exit 1
+	$(PYTHON) -m fraud_detection.data.download
 
 etl:
 	@echo "Not implemented yet (Phase 2)." && exit 1
