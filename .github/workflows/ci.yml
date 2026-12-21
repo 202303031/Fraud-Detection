@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SPARK_LOCAL_IP: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      # PySpark 3.5 needs Java 17. The Makefile only falls back to Homebrew when
+      # JAVA_HOME is unset, so exporting it here keeps the runner's JDK.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements.txt
+
+      - name: Install
+        run: make setup
+
+      - name: Lint
+        run: make lint
+
+      # Tests use only tests/fixtures/ and synthetic projects in tmp dirs:
+      # no Kaggle download, no data/, no trained models.
+      - name: Test
+        run: make test
