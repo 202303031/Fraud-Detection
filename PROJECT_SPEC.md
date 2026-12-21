@@ -119,7 +119,7 @@ Fraud-Detection/
 │   ├── models/evaluate.py
 │   ├── models/explain.py
 │   └── models/predict.py          # load model, score a DataFrame
-├── app/streamlit_app.py           # + app/pages/*.py
+├── app/streamlit_app.py           # + app/views/*.py (not pages/, see D7.2)
 ├── notebooks/01_eda.ipynb
 ├── models/                        # gitignored except model_card.md
 ├── reports/
