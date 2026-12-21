@@ -957,6 +957,10 @@
       "rows": 20,
       "fraud_rows": 20
     },
+    "threshold_curve": {
+      "file": "threshold_curve.csv",
+      "rows": 1422
+    },
     "figures": {
       "pr_curves": "10_pr_curves_test.png",
       "confusion_matrix": "11_confusion_matrix_test.png",

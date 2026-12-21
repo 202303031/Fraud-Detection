@@ -84,6 +84,7 @@ def build_project(
         figures_dir=out / "figures",
         leakage_report=out / "leakage_report.md",
         top_flagged=out / "top_flagged.csv",
+        threshold_curve=out / "threshold_curve.csv",
         model_card=out / "models" / "model_card.md",
     )
     config["training"]["negative_to_positive_ratio"] = 5

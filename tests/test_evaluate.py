@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from fraud_detection.models import evaluate as ev
@@ -41,6 +42,30 @@ def test_max_f1_threshold_and_counts() -> None:
     assert at["flagged"] == 3
 
 
+@pytest.mark.parametrize("threshold", [0.95, 0.7, 0.45, 0.0, 2.0])
+def test_threshold_curve_matches_at_threshold(threshold: float) -> None:
+    curve = ev.threshold_curve(Y, S, days=0.5, max_points=4, extra=(threshold,))
+    row = curve[curve["threshold"] == threshold].iloc[0]
+    at = ev.at_threshold(Y, S, threshold)
+    assert row["precision"] == pytest.approx(at["precision"], abs=1e-6)
+    assert row["recall"] == pytest.approx(at["recall"], abs=1e-6)
+    assert row["flagged"] == at["flagged"]
+    assert {k: int(row[k]) for k in ("tn", "fp", "fn", "tp")} == at["confusion_matrix"]
+    assert row["alerts_per_day"] == pytest.approx(at["flagged"] / 0.5)
+
+
+def test_threshold_curve_is_thinned_and_sorted() -> None:
+    rng = np.random.default_rng(42)
+    scores = rng.random(5000)
+    y = (rng.random(5000) < 0.05).astype(int)
+    curve = ev.threshold_curve(y, scores, days=1.0, max_points=100)
+    assert 50 <= len(curve) <= 100  # log spacing merges duplicate ranks near the top
+    assert curve["flagged"].iloc[0] == 1  # the single highest score is always a candidate
+    assert curve["threshold"].is_monotonic_decreasing
+    assert curve["flagged"].is_monotonic_increasing
+    assert curve["recall"].iloc[-1] == 1.0  # lowest distinct score flags every row
+
+
 def _evaluate(out: Path, flip: bool) -> dict[str, Any]:
     config = build_project(out, poison_test=False, flip_test_labels=flip)
     tr.run(config)
@@ -72,6 +97,15 @@ def test_metrics_have_test_section_for_every_model(evaluated: tuple) -> None:
         } <= set(t)
         assert set(t["precision_at_k"]) == {"100", "500", "1000"}
     assert e["leakage"]["model"] == saved["best_model"]["name"]
+    curve = pd.read_csv(config["paths"]["threshold_curve"])
+    assert set(curve["split"]) == {"validation", "test"}
+    assert set(curve["model"]) == {saved["best_model"]["name"]}
+    best = e["models"]["A"][saved["best_model"]["name"]]
+    for split in ("validation", "test"):
+        part = curve[curve["split"] == split]
+        chosen = part[part["threshold"] == best["threshold"]["value"]].iloc[0]
+        assert int(chosen["flagged"]) == best[split]["at_threshold"]["flagged"]
+        assert chosen["alerts_per_day"] == best[split]["at_threshold"]["alerts_per_day"]
     assert {"validation", "test"} <= set(e["leakage"])
 
 

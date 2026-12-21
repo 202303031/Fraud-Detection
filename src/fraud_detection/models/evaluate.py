@@ -144,6 +144,47 @@ def split_metrics(
     return out
 
 
+def threshold_curve(
+    y: np.ndarray,
+    scores: np.ndarray,
+    days: float,
+    max_points: int,
+    extra: tuple[float, ...] = (),
+) -> pd.DataFrame:
+    """Precision, recall, confusion counts and alerts per day at up to ``max_points``
+    thresholds (flag score >= threshold), plus every threshold in ``extra``.
+
+    Candidates are the distinct scores, thinned log-evenly by rank from the top: dense where
+    few rows are flagged (the region a review budget lives in), sparse in the long tail. Each
+    row matches :func:`at_threshold` at the same threshold.
+    """
+    distinct = np.unique(scores)  # ascending
+    from_top = np.unique(np.geomspace(1, len(distinct), max_points).round().astype(int))
+    keep = len(distinct) - from_top
+    thresholds = np.unique(np.concatenate([distinct[keep], np.asarray(extra, dtype=float)]))
+    asc = np.sort(scores)
+    fraud_asc = np.sort(scores[y == 1])
+    flagged = len(asc) - np.searchsorted(asc, thresholds, side="left")
+    tp = len(fraud_asc) - np.searchsorted(fraud_asc, thresholds, side="left")
+    fp, fn = flagged - tp, len(fraud_asc) - tp
+    tn = len(asc) - len(fraud_asc) - fp
+    precision = tp / np.maximum(flagged, 1)  # 0 when nothing is flagged, as in at_threshold
+    recall = tp / max(len(fraud_asc), 1)
+    return pd.DataFrame(
+        {
+            "threshold": thresholds,
+            "precision": np.round(precision, METRIC_DECIMALS),
+            "recall": np.round(recall, METRIC_DECIMALS),
+            "flagged": flagged,
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "tn": tn,
+            "alerts_per_day": np.round(flagged / days, 2),
+        }
+    ).sort_values("threshold", ascending=False, ignore_index=True)
+
+
 # --- figures ------------------------------------------------------------------------------
 
 
@@ -548,6 +589,25 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
             figures / f"14_shap_waterfall_{i + 1}.png",
         )
     ev["top_flagged"] = {"rows": len(top), "fraud_rows": int(top[LABEL].sum())}
+
+    # Threshold table for the dashboard slider: best model, validation and test.
+    best_eval, curve_parts = ev["models"]["A"][best], []
+    for split, frame, split_scores in [
+        ("validation", val_a, anomaly_score(best_pipe, val_a[feats_a])),
+        ("test", test_a, scores),
+    ]:
+        part = threshold_curve(
+            frame[LABEL].to_numpy(),
+            split_scores,
+            best_eval[split]["days"],
+            int(cfg["curve_points"]),
+            extra=(best_eval["threshold"]["value"],),
+        )
+        curve_parts.append(part.assign(split=split, model=best))
+    curve = pd.concat(curve_parts, ignore_index=True)
+    curve = curve[["model", "split", *curve.columns[:-2]]]
+    curve.to_csv(paths["threshold_curve"], index=False)
+    ev["threshold_curve"] = {"file": Path(paths["threshold_curve"]).name, "rows": len(curve)}
     ev["figures"] = {k: Path(v).name for k, v in fig_paths.items()}
 
     metrics["evaluation"] = ev

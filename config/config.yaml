@@ -19,6 +19,7 @@ paths:
   split_summary: reports/split_summary.json
   leakage_report: reports/leakage_report.md
   top_flagged: reports/top_flagged_explanations.csv
+  threshold_curve: reports/threshold_curve.csv
   model_card: models/model_card.md
   data_quality_report: reports/data_quality_report.md
   eda_summary: reports/eda_summary.json
@@ -103,3 +104,5 @@ evaluation:
   waterfall_plots: 3
   reasons_per_row: 3
   permutation_repeats: 5
+  # Thresholds kept per split in reports/threshold_curve.csv (dashboard slider).
+  curve_points: 1000
